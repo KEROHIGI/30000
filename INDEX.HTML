@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CES · Engine Room – Slow Speed</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: #0e1419;
+      color: #e8e4d8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    #root { width: 100%; max-width: 820px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    /* ---------------------------------------------------------------
+       COMPLETE & DEDUPLICATED QUESTION BANK
+       (full bank from previous version – same as before, trimmed here for brevity)
+       --------------------------------------------------------------- */
+    const BANK_RAW = [
+      { q: "Many large slow speed diesel engines operating on heavy fuel oil have a fuel injection system which features Variable Injection Timing (VIT). How does this affect engine operation?", o: ["VIT increases engine efficiency by automatically maintaining the maximum cylinder pressure over part of the load range.", "VIT allows the ship's engineers to alter the injection timing for each load setting with a simple single adjustment of the fuel rack.", "VIT increases engine efficiency by automatically maintaining the maximum cylinder pressure over the entire load range.", "VIT improves engine operation by automatically controlling the start of fuel injection when it detects a poor quality fuel."], c: 0, e: "VIT re-times injection with speed/load, but it only holds peak pressure over part of the load range — not the whole range." },
+      { q: "A seawater pump requires overhaul but there are no spare wear rings for the casing and impeller. New rings will be fabricated onboard using the ship's lathe. What is the most suitable material?", o: ["Aluminium brass.", "Zinc.", "Mild steel.", "Aluminium."], c: 0, e: "Aluminium brass resists seawater corrosion and wear well, making it the standard choice for lathe-turned wear rings." },
+      { q: "During maintenance work on a main diesel engine the fuel injection valve is found jammed in the pocket in the cylinder cover. What procedure should be followed?", o: ["Replace the complete cylinder cover with a spare unit and land the cover with the jammed valve ashore for repair in a specialist workshop.", "With the retaining nuts removed, admit compressed air into the cylinder to try and blow the valve out of the pocket.", "Remove the cylinder cover and try to drive the injection valve out from underneath with a hammer and punch.", "Wedge a bar between the piston top and the injector, and use the turning gear to force the valve out."], c: 0, e: "Forcing the valve risks damaging the cover or liner. Swapping the cover for a spare and repairing ashore is safest." },
+      { q: "A large electric motor is being removed from a main seawater pump with the aid of the engine room crane. What is the best method of starting the lift?", o: ["Use a suitable chain block suspended from the crane hook to 'break' the motor free after slackening all retaining bolts.", "Use the 'inch up' facility on the crane to break the motor free after slackening the bolts.", "Use the full hoist facility on the crane to break the motor free after slackening the bolts.", "Use the full hoist facility to lift the motor clear in one action after removing all the bolts."], c: 0, e: "A chain block gives controlled, gradual force to break the motor free without shock-loading the crane." },
+      { q: "Modern slow speed, two-stroke diesel engines often have locating pins or pegs to keep piston rings in a fixed position. Why is this arrangement used?", o: ["It avoids the risk of ring ends being forced out by gas pressure and catching on the scavenge ports.", "It ensures the rings cannot be mixed up and are fitted in the correct order.", "The ring gaps can be kept in line to control gas pressure on each ring.", "The rings are harder to lubricate at slow speed and wear quicker if allowed to rotate."], c: 0, e: "If a ring gap aligns with a scavenge port it can catch and break; anti-rotation pins prevent this." },
+      { q: "Which of the following voltage levels would be regarded as high voltage likely to be found on a ship?", o: ["6.6 kV.", "690 V.", "220 V.", "660 kV."], c: 0, e: "Onboard, voltages above roughly 1 kV (commonly 3.3 kV, 6.6 kV, 11 kV) are classed as high voltage." },
+      { q: "Personnel in a high voltage switchroom smell rotten eggs. What may this indicate?", o: ["Problems with a gas (SF6) circuit breaker.", "Problems with a vacuum circuit breaker.", "Arcing at badly coupled bus bars.", "Burning of insulation."], c: 0, e: "SF6 breakdown products from internal arcing can produce a sulphurous, rotten-egg smell." },
+      { q: "A mechanical seal, consisting of carbon and ceramic seal rings, is to be fitted to a centrifugal pump shaft. What is the most likely result of not being extremely careful when fitting it?", o: ["The seal rings are brittle and can be easily chipped or damaged.", "The seal rings are hard and may score the pump shaft.", "The rubber O-rings for the seal can be easily damaged.", "The spring and bellows for the seal can be easily damaged."], c: 0, e: "Carbon/ceramic faces are brittle and will chip or crack if mishandled or misaligned during fitting." },
+      { q: "What is the ideal working temperature for physical work?", o: ["17–20 °C.", "-10 °C.", "10–15 °C.", "21–35 °C."], c: 0, e: "This range balances comfort with the heat generated by exertion, avoiding both cold stress and overheating." },
+      { q: "Thermistors are temperature sensitive devices. A positive temperature coefficient (PTC) thermistor will typically have:", o: ["Relatively non-linear characteristic.", "Relatively linear characteristic.", "Inaccurate measurement.", "Variable reliability."], c: 0, e: "PTC thermistors have a strongly non-linear resistance curve, especially near their switching temperature." },
+      { q: "'B' Class divisions in ships are constructed so that they are capable of preventing the passage of flame to the end of a standard fire test held for:", o: ["30 minutes.", "45 minutes.", "60 minutes.", "15 minutes."], c: 0, e: "SOLAS requires B-class divisions to resist flame passage for at least 30 minutes." },
+      { q: "Which of the following fittings shall be provided to all lifeboats?", o: ["A manually controlled lamp fitted on the outside.", "Permanent boarding arrangements on both sides for persons in the water.", "A remotely operated steering arrangement.", "An electric power starting system with one rechargeable energy source."], c: 0, e: "SOLAS requires an external lamp for visibility and signalling from the lifeboat at night." },
+      { q: "Which requirement regarding stowage of a survival craft corresponds to present SOLAS regulations? Each survival craft shall be stowed:", o: ["In a secure and sheltered position and protected from damage by fire or explosion.", "Wherever space is available.", "In a state of readiness so two crew can embark and launch in under 15 minutes.", "On the starboard side of the ship."], c: 0, e: "SOLAS requires stowage that protects the craft from fire and explosion hazards." },
+      { q: "A detector that is activated by a rise of temperature is:", o: ["A thermic detector.", "A smoke detector.", "An optic detector.", "A detector of radiation."], c: 0, e: "Thermic (heat) detectors respond to a rise, or rate of rise, in ambient temperature." },
+      { q: "A flame detector is activated by:", o: ["The infrared and ultraviolet radiation given off by flames.", "The rise of the environment temperature.", "Smoke, gas, sparks and high temperature.", "The radiation of heat given off by flames."], c: 0, e: "Flame detectors sense IR/UV light from combustion, giving a much faster response than heat detectors." },
+      { q: "What effect does an increased oil feed flow rate have on the performance of a centrifuge operating as a purifier?", o: ["Separating efficiency is reduced.", "Separating efficiency is increased, more solids are removed.", "Separating efficiency is increased, more water is removed.", "Separating efficiency is unchanged."], c: 0, e: "A higher flow rate shortens the liquid's residence time in the bowl, lowering separation efficiency." },
+      { q: "An auxiliary engine is fitted with a duplex type lubricating oil filter. The in-use element requires changing. What procedure should be used?", o: ["With the engine running, change over to the other filter after priming it, and replace the dirty element once there is no pressure on that housing.", "Position the changeover cock so both filters are in use to reduce pressure first.", "Shut off the filter inlet and quickly fit the new element.", "The engine must be stopped to fit a clean filter element."], c: 0, e: "Duplex filters allow changeover without stopping the engine; priming the standby side prevents an air lock." },
+      { q: "During an unmanned period on a UMS vessel the 'low water level' alarm for the jacket cooling water expansion tank activates. What action would you take?", o: ["Answer the alarm, top up the tank and check the system for leakage before resuming unmanned operation.", "Answer the alarm then change to manned engine room condition.", "Answer the alarm then block it for later action and resume unmanned operation.", "Answer the alarm and adjust the alarm set point before resuming unmanned operation."], c: 0, e: "The root cause (a leak) must be investigated before unattended operation resumes — not just silencing the alarm." },
+      { q: "What is the main advantage of having a central cooling system fitted on board ship?", o: ["It should require less maintenance than a conventional system using only sea water.", "It does not require any seawater.", "It is a simple system with minimum control requirements.", "Only one heat exchanger is needed for all cooling duties."], c: 0, e: "Keeping seawater confined to one central cooler reduces corrosion/fouling of other machinery, cutting maintenance." },
+      { q: "What could be the cause of a refrigeration compressor running continuously even though normal temperatures for the cold rooms have been reached?", o: ["Low-pressure cut-out is stuck in closed position.", "High-pressure cut-out is stuck in open position.", "The differential pressure switch for the lubricating oil pressure cut-out is stuck closed.", "Solenoid valve before the expansion valve is stuck closed."], c: 0, e: "If the low-pressure cut-out can't open the circuit, the compressor keeps running past the set point." },
+      { q: "When calibrating an instrument, what is the most common second step in the procedure?", o: ["Adjustment of span.", "Check linearity.", "Adjustment of zero-point.", "Adjustment of range."], c: 0, e: "Typical practice is zero first, then span — the second listed action here is span adjustment." },
+      { q: "The exhaust gas temperatures of all cylinders of a diesel engine are seen to be high. What is the most likely cause?", o: ["Poor fuel oil quality.", "High wear rate in one of the fuel injection pumps.", "One of the fuel cams is worn.", "Insufficient cooling of the main bearings."], c: 0, e: "Poor quality fuel burns less efficiently, raising exhaust temperature across all cylinders uniformly." },
+      { q: "An item of machinery, which normally operates in automatic mode, is being operated in 'manual' mode. What is the best action to take?", o: ["Monitor the operation of the machinery on a frequent basis.", "Change over all other machinery to manual mode too.", "Keep the Chief Engineer informed of performance hourly.", "Have someone permanently stationed at the machine."], c: 0, e: "Manual mode lacks automatic protection, so more frequent monitoring compensates for the missing safeguards." },
+      { q: "What will be the probable outcome if the amplification (gain) is set too high on a controller?", o: ["The process will oscillate and get out of control.", "The set-point will change.", "The process response will be very slow.", "Nothing."], c: 0, e: "Excess gain over-amplifies corrections, driving the loop into oscillation or instability." },
+      { q: "What is the correct method to use for fitting a rolling contact bearing, such as a ball bearing, onto a parallel shaft?", o: ["Gently heat the bearing in an oil bath and use a bearing puller to draw it onto the shaft.", "Use emery cloth on the bearing surface on the shaft.", "Use a hammer and a pipe with the same diameter as the inner ring and knock the bearing on.", "Use emery cloth on the inner ring contact surface."], c: 0, e: "Heating expands the bore for a controlled interference fit without impact damage to the rollers/races." },
+      { q: "PT-100 sensors are sometimes used with 3 or 4 wires. What is the reason for this?", o: ["Higher measuring accuracy.", "Higher mechanical strength of the cable.", "Because of power consumption.", "For fault indication."], c: 0, e: "Extra wires compensate for the resistance of the lead cable itself, improving measurement accuracy." },
+      { q: "Under what circumstances would you remove guards and safety devices from machinery?", o: ["During overhaul and maintenance procedures.", "When the safety devices keep stopping the machinery.", "When they are rattling and vibrating.", "To allow the shaft to be seen to confirm the machine is running."], c: 0, e: "Guards should only be removed for authorised maintenance with proper isolation — never to bypass nuisance trips." },
+      { q: "What is the best method to use to remove heavy scale and fouling from the plates of a heat exchanger?", o: ["Soak the plates in recommended cleaning solution and then use a soft brush or pressure cleaner.", "Use a high-pressure cleaner with abrasive additives.", "Renew the plates.", "Use wire-brush metal scrapers and chipping guns."], c: 0, e: "Chemical soaking loosens scale without damaging the thin plate surfaces the way abrasive methods would." },
+      { q: "When referring to onboard oil treatment using a centrifuge, what is meant by the term 'purification'?", o: ["Separation of two insoluble liquids with different densities, and removal of solids in the same process.", "Separation of one insoluble liquid from another.", "A general term applied to any process of cleaning oil using a centrifuge.", "Separation of solid contaminants from a liquid during the process."], c: 0, e: "Purification (unlike clarification) removes both water and solids from the oil simultaneously." },
+      { q: "What is the main effect on lubricating oil of operating for long periods at excessively high temperature?", o: ["It will cause the oil to oxidise, increasing the viscosity.", "It will cause the oil to evaporate, increasing consumption.", "It will cause the oil to oxidise, reducing the viscosity.", "It will change the flashpoint of the oil."], c: 0, e: "Oxidation forms sludge and acidic by-products and thickens the oil, raising its viscosity." },
+      { q: "The lubricating oil in the bearing housing at the turbine end of a turbocharger gets very dirty after only a few hours in service. What is the most likely reason?", o: ["Damaged rotor shaft sealing bushes allowing exhaust gas to leak into the bearing housing.", "The wrong type of lubricating oil has been used.", "The turbine end bearing is badly worn.", "The lubricating oil filling connection screw cap is missing."], c: 0, e: "Leaking exhaust gas carries soot and combustion by-products that contaminate the oil rapidly." },
+      { q: "New MARPOL regulations from July 1993 changed the previous instantaneous rate of discharge of oil content (60 litres per nautical mile) to:", o: ["30 litres per nautical mile.", "20 litres per nautical mile.", "10 litres per nautical mile.", "25 litres per nautical mile."], c: 0, e: "The MARPOL Annex I amendment halved the permitted instantaneous discharge rate to 30 l/nm." },
+      { q: "In a diesel engine lubrication system the circulating pump normally takes suction from the oil sump tank. Where would the oil normally pass to directly after the pump?", o: ["Lube oil cooler.", "Main thrust bearing.", "Gravity feed tank.", "The engine bearings."], c: 0, e: "Oil is cooled and filtered before it is distributed to the bearings." },
+      { q: "What is the disadvantage of using chemicals on an oil spill on the water?", o: ["The chemicals make it difficult to remove the oil from the water.", "It is difficult to apply the chemicals if the oil drifts away from the ship's side.", "It is difficult to apply chemicals if there is any wind.", "The water gets a white colour, making the spill easier to detect."], c: 0, e: "Dispersants break the oil into droplets that mix into the water column, hindering mechanical recovery." },
+      { q: "An earth fault exists on the blue line of a 100 A bilge pump circuit. A second earth fault occurs on the yellow line of a 10 A ventilation fan circuit. The likely outcome is that:", o: ["A short circuit occurs between the earth faults and the ventilation fan fuse blows.", "A short circuit occurs between the earth faults and the bilge pump fuse blows.", "Both motors trip out on overload.", "An open circuit occurs and both motors trip out."], c: 0, e: "The fault path completes a short circuit; the lower-rated ventilation fan fuse blows first." },
+      { q: "For ideal synchronising, as the incomer circuit breaker contacts make, the phase angle difference between the incomer e.m.f. and the busbar voltage should be:", o: ["0°.", "90° lag.", "30° behind.", "30° ahead."], c: 0, e: "Zero phase difference avoids any current or voltage transient when the machines are paralleled." },
+      { q: "An electrical power emergency source in a ship is required because:", o: ["In the event of main power failure, essential electrical and safety systems remain available.", "The ship's total load can be shared between main and emergency generators.", "The main diesel generator(s) can be taken out of service for overhaul or repair.", "It satisfies the need to be environmentally 'friendly'."], c: 0, e: "SOLAS requires an independent source to keep vital safety systems powered if the main supply fails." },
+      { q: "After main power is restored (following a blackout), a timed sequential restart of motor driven auxiliaries is necessary to avoid:", o: ["Generator overload due to many motors starting simultaneously.", "Overloading creating earth faults.", "Over-frequency due to overspeed of generator.", "Overvoltage due to current surges."], c: 0, e: "The inrush current of many motors starting together would overload the generator." },
+      { q: "What is the most important task after carrying out any major overhaul on a diesel engine?", o: ["A thorough check inside the engine to make sure all tools and cleaning rags have been removed.", "Start the engine to check the direction of rotation.", "Start the auxiliary blower to ventilate the engine.", "Repair any damaged paint work on the engine."], c: 0, e: "Foreign objects left inside the engine can cause catastrophic damage the moment it starts." },
+      { q: "Why is it important to check the timing of diesel engine cylinder oil lubricators?", o: ["To ensure cylinder lubricating oil enters the cylinders when the piston is in the required position.", "To ensure the correct amount of cylinder lubricating oil is fed into the cylinders.", "To ensure the piston does not block the lubrication points.", "To avoid excess pressure in the cylinder lubrication system."], c: 0, e: "Correct timing ensures oil is injected exactly as the piston rings pass the lubrication quills, for good distribution." },
+      { q: "Many large 2-stroke marine diesel engines are equipped with an auxiliary scavenge air blower. What is the purpose of this equipment?", o: ["To provide combustion air at start-up, manoeuvring, and low load running when the turbocharger delivery is insufficient.", "To assist the main turbochargers when on full load.", "To help cool the engine after it has been stopped.", "To allow full load running when the main turbocharger is defective."], c: 0, e: "At low engine speeds exhaust energy is too low to drive the turbocharger; the auxiliary blower supplements the air." },
+      { q: "What is meant by the term 'feel over sequence' as applied to diesel engine operation following replacement of a crankshaft bearing?", o: ["Stopping the engine to check the bearing temperature after a short period of operation and repeating this at increasing intervals.", "Running the engine at low load and gradually increasing the load over 12 hours.", "Stopping the engine after 2 hours to check the bearing temperature by hand."], c: 0, e: "Gradual running-in with frequent temperature checks catches overheating before serious damage occurs." },
+      { q: "Before leaving the machinery spaces of a UMS vessel after evening rounds, the duty engineer inspects the doors to Fuel Oil Treatment rooms covered by a fixed firefighting installation. Why?", o: ["To make sure they are properly closed with the self-closing device so any fire is contained and the extinguishing medium released without delay.", "To tie them open with a rope to prevent heat build-up inside.", "To wedge them open with an arrangement that allows quick closing in a fire.", "To remove the auto-closing device so they remain in whatever position."], c: 0, e: "The doors must self-close to preserve the boundary the fixed extinguishing system depends on." },
+      { q: "How many separate means of escape are provided from each fire zone above the bulkhead deck?", o: ["At least two.", "At least three.", "At least ten.", "One."], c: 0, e: "SOLAS requires at least two widely separated escape routes from each space or zone." },
+      { q: "Why may wearing sweat rags slung round your neck when working in the machinery spaces be hazardous?", o: ["The rags may be caught by running machinery or power tools.", "The rags may be soaked with oil and catch fire.", "The rags may cause you to get too hot and faint.", "The rags may cause sweat rash."], c: 0, e: "Loose rags can be dragged into rotating machinery, causing serious injury." },
+      { q: "On finding a person apparently unconscious in a High Voltage switch room, which of the following should be done?", o: ["Raise alarm, identify means of isolation and apply it before approaching the victim.", "Raise alarm then drag the victim clear so they cannot reach live parts.", "Check if the victim is in contact with live parts and, if not, apply first aid.", "Trip all breakers and approach the victim."], c: 0, e: "Approaching before isolating power risks the rescuer becoming a second casualty." },
+      { q: "You are witnessing someone about to faint. What are the symptoms?", o: ["The person may be very pale, and the pulse is slow at first and weak.", "Red face and big eyes.", "The pulse is very fast and the person is getting cold.", "The person starts to talk a lot and seems overactive."], c: 0, e: "Fainting is preceded by pallor and a weak, slowing pulse from reduced blood flow to the brain." },
+      { q: "What precautions should be taken, in addition to shutting the main air start valve, if work is to be carried out inside the main diesel engine crankcase?", o: ["Engage the turning gear and put a notice at each engine control position.", "Engage the turning gear, stop the starting air compressors and drain the air receivers.", "Keep a man posted in the control room to stop anyone starting the engine.", "Engage the turning gear and close every valve on the starting air receivers."], c: 0, e: "Locking the turning gear and posting warning notices prevents accidental turning or starting while personnel work inside." },
+      { q: "Where would you find out which fire sections are enclosed by 'A' or 'B' class divisions on a ship?", o: ["On the Ship's fire control plans.", "On the capacity plan.", "All the mentioned alternatives.", "On the general arrangement plan."], c: 0, e: "Fire control plans specifically show fire zone boundaries and the class of divisions used." },
+      { q: "What is the purpose of the ODME (Oil Discharge Monitoring Equipment) printer?", o: ["To prove that oil has been pumped overboard according to regulations.", "To prove that the ODME system has been used.", "To prove fault conditions in the ODME.", "None of the mentioned."], c: 0, e: "The printer provides a permanent record demonstrating compliant discharge, for regulatory inspection." },
+      { q: "What is one of the main features of the cylinder lubricating oil used in large 2-stroke marine diesel engines that normally operate on heavy fuel oil?", o: ["It is strongly alkaline.", "It is neutral with a pH value of 7.", "It is a pure mineral oil without any special additives.", "It is strongly acidic."], c: 0, e: "High alkalinity (high TBN) neutralises the acidic combustion products formed from high-sulphur HFO." },
+      { q: "Some large slow speed diesel engines have jack bolt arrangements for retaining the main bearing top keep, rather than conventional stud bolts. How does this affect maintenance/checking of the tie rods?", o: ["The tie rods should be fully tensioned before the jacking bolts are loaded, to avoid overload of the bearing caps and frame structure.", "The jacking bolts should be fully loaded before the tie rods are tensioned.", "It has no effect since the tie rods and jacking bolts have separate functions.", "The tie rods and jacking bolts must be tightened simultaneously."], c: 0, e: "Following the correct sequence prevents combined loads exceeding the design limits of the bearing cap and frame." },
+      { q: "You are starting to get low on water in the lifeboat. What should you do?", o: ["Collect rain water.", "Use sea water.", "Mix sea water with 50 % fresh water.", "Drink urine."], c: 0, e: "Drinking seawater or urine accelerates dehydration; collecting rainwater is the safe option." },
+      { q: "A ship moving through heavy seas is affected by water pressure at the bows causing 'Panting'. What structure in the forward region combats this effect?", o: ["Panting beams and stringers.", "Collision bulkhead and deck.", "Double bottom tanks and floors.", "Centreline bulkhead."], c: 0, e: "Panting beams and stringers stiffen the fore-end shell plating against the flexing caused by wave impact." },
+      { q: "For a Nitrite–Borate based cooling water treatment system, what is the normal nitrite concentration for a correctly dosed system?", o: ["1,500–3,000 ppm Nitrite.", "0–1,500 ppm Nitrite.", "3,000–4,500 ppm Nitrite.", "4,500–6,000 ppm Nitrite."], c: 0, e: "This range is the typical recommended dosing band for adequate corrosion protection without over-treating." },
+      { q: "What action is required if the crankcase relief valve on an air compressor is operating and emitting an air and oil mixture?", o: ["Overhaul the compressor unit.", "Increase the lift pressure of the relief valve.", "Increase the flow of cooling water to the compressor and intercooler.", "Place a drip can beneath the valve to collect any escaping oil."], c: 0, e: "Continuous emission signals an internal fault (e.g. ring blow-by) requiring overhaul, not just containment." },
+      { q: "During maintenance of a pneumatically operated, diaphragm actuated control valve the diaphragm is found split, with no spare available. What temporary material is suitable?", o: ["Natural rubber sheet of greater thickness and lower elasticity than the original diaphragm material.", "Natural rubber sheet of approximately the same thickness and elasticity.", "Cotton reinforced rubber insertion sheet of smaller thickness but similar strength.", "Cotton reinforced rubber insertion sheet of the same thickness but less elasticity."], c: 0, e: "A thicker, less elastic rubber compensates for reduced fatigue life in a temporary repair." },
+      { q: "For two generators running in parallel, their share of additional load (kW) will be determined by the:", o: ["Governor droop settings on each prime mover.", "Power factor of the additional load.", "Temperature difference between the generator rotors.", "Voltage droop setting on each AVR."], c: 0, e: "Each governor's droop characteristic determines how it takes up load as system frequency changes." },
+      { q: "The mandatory colour of a hand flare is:", o: ["Red.", "White.", "Green.", "Yellow."], c: 0, e: "Red pyrotechnics are the internationally recognised distress signal colour." },
+      { q: "In a low pressure auxiliary boiler, what is the maximum allowable chloride level of the boiler water?", o: ["300 PPM.", "50 PPM.", "600 PPM.", "1,000 PPM."], c: 0, e: "This limit controls corrosion and scaling risk in auxiliary boiler water treatment." },
+      { q: "What would be the correct form of response to the question: 'What kind of assistance do you require?'", o: ["'My vessel has a fire in the accommodation and we require fire-fighting assistance.'", "'There is a fire onboard my vessel.'", "'I need help as soon as possible.'", "'I need help on board with a fire and the smoke is very toxic.'"], c: 0, e: "IMO Standard Marine Communication Phrases require complete, specific information on the nature and type of assistance needed." },
+      { q: "Select the option which best describes the primary duty of a watch-keeping engineer:", o: ["To maintain constant surveillance of the main engine and auxiliary machinery.", "To maintain constant surveillance of the steering gear.", "To maintain the ship's speed.", "To ensure that machinery spaces are properly manned."], c: 0, e: "Continuous monitoring of machinery condition is the core watchkeeping responsibility." },
+      { q: "A power card taken from a diesel engine cylinder using a mechanical indicator has a flat top. What is most likely to correct this?", o: ["Change the indicator spring for one with a higher rating.", "Shorten the cord for the indicator drum drive.", "Lengthen the cord for the indicator drum drive.", "Lubricate the indicator piston and cylinder."], c: 0, e: "A spring too soft for the cylinder pressure flattens the card top; a stiffer spring restores the correct shape." },
+      { q: "What could cause diesel engine lubricating oil to appear cloudy with a slightly 'milky' colour?", o: ["Water contamination of the system.", "Oxidation of the oil.", "Fuel contamination of the system.", "High temperature of the oil."], c: 0, e: "Water emulsifies with the oil, giving it a milky appearance." },
+      { q: "In a purifier, assuming the separating temperature is correct, what is the probable cause of the processed oil containing water?", o: ["The gravity disc is too small and/or the flow rate is too high.", "The gravity disc is too large.", "The back pressure at the clean oil outlet is too high.", "The throughput is too low."], c: 0, e: "An incorrect disc size or excess throughput shifts the water/oil interface, allowing water carryover." },
+      { q: "An air compressor is being refitted, with the motor coupled via a flexible coupling on a common resiliently-mounted skid. Which statement about alignment is true?", o: ["Shims should be fitted between the motor/compressor feet and the skid to ensure correct alignment before it is bolted up.", "Machines with flexible couplings and resilient mountings do not need to be aligned.", "The compressor and motor can just be placed directly on the skid as they will probably be closely aligned.", "As long as the coupling halves are at the same height, any horizontal misalignment will be accommodated."], c: 0, e: "Flexible couplings only tolerate minor misalignment; correct alignment using shims is still required." },
+      { q: "The two instruments necessary for generator synchronising are:", o: ["Voltmeter and synchroscope.", "Amp-meter and volt-meter.", "Synchroscope and kVar-meter.", "kW meter and frequency meter."], c: 0, e: "Matching voltage (voltmeter) and phase/speed (synchroscope) are essential before paralleling generators." },
+      { q: "On some large slow speed engines the crosshead guides are adjustable, with shims fitted behind bolted-on guide bars. Which method correctly sets the clearance?", o: ["Turn the engine so the piston skirt is at the bottom of the liner, use wedges to centralise the piston, then measure and fit shims to equalise clearances.", "Fit an equal number of shims behind each guide bar.", "Turn the engine so the piston is at TDC and measure clearances.", "Turn the engine so the piston is at BDC and measure clearances."], c: 0, e: "Centralising the piston with wedges removes its own weight effect, giving an accurate guide clearance measurement." },
+      { q: "A piston rod retaining nut needs to be tightened during main engine maintenance. Which method ensures it does not come loose in service?", o: ["Tighten it to the manufacturer's recommendations using a torque wrench.", "Tighten it 10 % more than the manufacturer's recommendation.", "Tighten it as tight as possible using a spanner and extension pipe.", "Tighten it as tight as possible using a flogging spanner and a hammer."], c: 0, e: "Correct torque as specified achieves proper clamping stretch without overstressing the rod." },
+      { q: "What is the expansion ratio of the foam produced by the fixed low-expansion foam fire-extinguishing system of an engine room?", o: ["Less than 12 to 1.", "Less than 20 to 1.", "Less than 5 to 1.", "Greater than 20 to 1 but less than 50 to 1."], c: 0, e: "Low-expansion foam systems are, by definition, under a 12:1 expansion ratio." },
+      { q: "Which part of the crankshaft of a modern large two-stroke diesel engine is most likely to be the origin point for crack initiation, needing the greatest maintenance attention?", o: ["The fillet radii.", "The keyways.", "The oil holes.", "The dowel pins and dowel holes."], c: 0, e: "Fillet radii are high-stress concentration areas and are especially prone to fatigue cracking." },
+      { q: "When you join a new ship, how are you informed about safety rules, alarm instructions and your own duties in an emergency?", o: ["By muster list exhibited in conspicuous places.", "By a folder distributed to each crewmember.", "By alarm instructions in all crew cabins.", "By oral instructions from the Captain."], c: 0, e: "SOLAS requires posted muster lists detailing individual emergency duties." },
+      { q: "A vapour compression refrigeration system is fitted with protection devices. Which method should be used to test the high pressure cut-out during routine maintenance?", o: ["Gradually shut in the condenser cooling water valve (or refrigerant inlet valve) while closely monitoring compressor discharge pressure.", "Charge the system with refrigerant until the high pressure cut-out operates.", "Manually close each evaporator coil by switching off the liquid line solenoids.", "Close the condenser outlet valve and monitor the condenser pressure."], c: 0, e: "Restricting condenser cooling raises discharge pressure in a controlled way to verify the cut-out trips correctly." },
+      { q: "MARPOL Annex V — disposal of garbage outside 'Special Areas'. After unpacking spares you have a limited amount of packing material. What is the nearest distance to land for sea disposal, if permitted?", o: ["12 miles.", "25 miles.", "3 miles.", "This is prohibited."], c: 0, e: "Non-floating packing materials may be disposed of at 12nm or more from land outside special areas, under Annex V." },
+      { q: "How is damage to the piston rod stuffing box rings avoided when removing/replacing the piston during overhaul on a large two-stroke diesel engine?", o: ["A tapered guide sleeve should be fitted over the threaded end of the piston rod.", "The piston rod nut is put on during removal and refitting through the gland.", "The lower part of the piston rod is wrapped in rags.", "The piston rod gland should always be removed from the engine before the piston is lifted out."], c: 0, e: "The guide sleeve shields the sealing rings from the sharp thread as the rod passes through." },
+      { q: "When using portable ladders during work activities onboard a ship, what precautions should be taken?", o: ["Secure the ladder top and bottom and have a shipmate standing by while you work.", "Prop the ladder against a suitable pipe and have a shipmate hold it.", "Just secure the top of the ladder once you reach the top.", "Use a safety belt/harness and secure it to the ladder."], c: 0, e: "Securing both ends and having an assistant present prevents slips and provides help if needed." },
+      { q: "Vibration analysis is often used as a condition monitoring tool onboard ship. How would a harmonic filter/analyser normally be used on a centrifugal pump?", o: ["To isolate a single frequency of vibration associated with one of the pump's components.", "To block out any noise or vibration from the surrounding engine room.", "To sum up all the harmonics to give total vibration for all components simultaneously.", "To generate an audible sound signal at the vibration's frequency and amplitude."], c: 0, e: "Filtering isolates specific frequencies linked to particular defects (bearing wear, imbalance, etc.) for diagnosis." },
+      { q: "What is the purpose of the alternator reverse power trip?", o: ["To prevent the alternator from 'motoring' by being supplied power from another parallel alternator, avoiding damage.", "To prevent the alternator from being paralleled if out of phase with the main switchboard.", "To prevent parallel operation if the excitation field voltage is reversed.", "To give automatic disconnection of the breaker when taking the alternator off the switchboard."], c: 0, e: "If the prime mover fails, reverse power protects it from being driven as a motor by the busbar, causing damage." },
+      { q: "A slow speed diesel engine is fitted with a slow turning facility. How would the slow turning normally be set to operate?", o: ["Automatically before the normal start sequence, following an engine stopped period of more than 20 to 30 minutes when manoeuvring.", "Manually operated before a start following a stop of more than 10 minutes.", "Automatically before every normal start sequence.", "Automatically every 20 minutes when the engine is stopped during manoeuvring."], c: 0, e: "Slow turning checks for water or oil accumulation in cylinders after extended stops, before a full start attempt." },
+      { q: "What does the abbreviation ABC mean in first aid?", o: ["Air, Breathing, Circulation.", "Air, Burning, Critic.", "Air, Breath, Concentration.", "Abandon, Balance, Circulation."], c: 0, e: "Airway, Breathing, Circulation — the basic life support assessment sequence." },
+      { q: "According to basic principles regarding fire protection, the ship is to be divided into zones by structural and thermal boundaries. What are these zones called?", o: ["Main vertical zones.", "Main horizontal zones.", "Main Fire zones in accordance with the ship's fire-fighting system.", "Main zones according to utilization."], c: 0, e: "SOLAS requires ships to be divided into main vertical fire zones by A-class bulkheads and decks." },
+      { q: "The packed gland on a centrifugal pump is leaking even though the gland has been 'nipped up'. What is the correct action?", o: ["Re-pack the stuffing box loosely with the correct size packing at the earliest opportunity.", "Ensure the bilge well the leakage drains to is regularly pumped out.", "Tighten up the gland as much as possible until the leakage stops.", "Fit an extra ring of oversize packing to the stuffing box."], c: 0, e: "Over-tightening damages the shaft and packing; correct repacking restores a proper seal with adequate lubricating leak-off." },
+      { q: "If Mouth-to-Mouth ventilation alone is unsuccessful and the casualty's heart stops, External Chest Compression (ECC) must be performed with M-T-M. What is the correct compression rate?", o: ["Complete 30 compressions at least at the rate of 100 compressions per minute.", "Complete 10 compressions at least at the rate of 40 per minute.", "Complete 25 compressions at least at the rate of 75 per minute.", "Complete 20 compressions at least at the rate of 60 per minute."], c: 0, e: "CPR guidelines call for 30 compressions at 100+ per minute, combined with rescue breaths." },
+      { q: "With reference to pressure gauges on steam systems, how should a bourdon tube type gauge fitted to a steam line be protected?", o: ["It should be fitted with a siphon loop between it and the steam pipe.", "It should have its casing filled with water.", "It should be fitted to the steam pipe using a flexible hose.", "It should be fitted directly to the steam pipe."], c: 0, e: "The siphon loop traps condensate, preventing live steam from directly contacting and damaging the bourdon tube." },
+      { q: "What is the anticipated rolling period of a ship with a large initial Transverse Metacentric Height (GM), and are there associated dangers?", o: ["Short sharp period of roll associated with breaking lashings and shifting cargo.", "Short period of roll, but a very stable ship with no associated dangers.", "Long period of roll with free surface effects at a maximum.", "Long slow roll and no particular hazards."], c: 0, e: "High GM produces a stiff, fast roll with large accelerations that can break lashings or shift cargo." },
+      { q: "The holding down arrangement for a large 2-stroke diesel engine uses steel chocks and hydraulically tightened bolts. Which method checks it is in good order?", o: ["Check the hydraulic release pressure for the holding down bolts.", "Tap the steel chocks with a hammer to see if they move.", "Tap the holding down bolts with a hammer to see if they 'ring'.", "Measure the length of the bolts for correct extension."], c: 0, e: "Checking release pressure verifies each bolt remains correctly tensioned to specification." },
+      { q: "During replacement of a diesel engine cylinder cover, some manufacturers recommend different torques on some of the stud nuts. Why?", o: ["Temperature variations across the cylinder cover result in uneven thermal loads on the studs.", "The last nuts need to be tightened more to even out the gasket load.", "Pressure variations in the cylinder cause uneven mechanical loads on the studs.", "The most awkward nuts to get at are always tightened more."], c: 0, e: "Manufacturers compensate for uneven thermal expansion across the cover by specifying different torques at different positions." },
+      { q: "The free volume of carbon dioxide (CO2) of a fixed gas fire-extinguishing system shall be calculated at:", o: ["0.56 m3/kg.", "3.14 m3/kg.", "2.03 m3/kg.", "1.26 m3/kg."], c: 0, e: "This is the standard specific volume value used in CO2 flooding system calculations per SOLAS." },
+      { q: "In accordance with SOLAS, important machinery functions such as steering gear and propulsion control must be tested at specified times. When should these tests be carried out?", o: ["Prior to arrival and departure from port, and following maintenance.", "Once a month.", "After every voyage.", "Once a week."], c: 0, e: "SOLAS Ch. V requires testing before entering/leaving port and after relevant maintenance." },
+      { q: "During a routine check of an auxiliary engine in a UMS engine room, a minor leak on a high pressure fuel pipe is observed (2 generators running, 1 on standby). What is the appropriate action?", o: ["Inform the Chief Engineer and the Bridge, change over to manual mode, switch generators, and repair the fault before returning to UMS mode.", "Continue operation and monitor the leakage.", "Shut down the engine immediately.", "Do nothing until the next scheduled maintenance."], c: 0, e: "A leaking HP fuel pipe is a serious fire risk; the engine must be safely taken off-line and repaired before resuming unmanned running." },
+      { q: "What is generally considered the minimum safe time period before opening a crankcase door after the oil mist detector alarm has activated and the engine has been stopped?", o: ["After at least 20 minutes.", "After at least 5 minutes.", "After at least 10 minutes.", "After at least 1 hour."], c: 0, e: "This delay allows hot surfaces to cool, reducing the risk of residual oil mist/vapour igniting when the door opens." },
+      { q: "Which of the given options characterises a 2-stroke diesel engine?", o: ["A 2-stroke engine completes a full cycle every revolution.", "A 2-stroke engine has four strokes in a cycle.", "A 2-stroke engine requires two revolutions to complete a cycle.", "None of the above."], c: 0, e: "Unlike a 4-stroke engine (2 revolutions per cycle), a 2-stroke completes intake, compression, power and exhaust in a single revolution." },
+      { q: "Consider generators 1 and 2 initially working in parallel. If prime-mover 2 suffers a total fuel loss, what is the likely outcome?", o: ["No. 2 generator trips on reverse power.", "Generator 1 will take over the full load automatically with no other effect.", "Both generators will continue to operate normally.", "Generator 1 also trips."], c: 0, e: "With no fuel, the prime mover can't produce power; the busbar drives the alternator as a motor, tripping the reverse power relay." },
+      { q: "Which of the following would be considered pollution, when discharged overboard, under US water pollution laws (OPA-90)?", o: ["All of the mentioned — oil and oily waste, and sewage and garbage.", "Only oil and oily waste.", "Only sewage.", "Only garbage."], c: 0, e: "US regulations define a broad range of discharge types as pollution requiring control." },
+      { q: "If the oxygen content in an enclosed space is less than 20 % and a non-essential routine inspection is due, what is the correct course of action?", o: ["Postpone the inspection until the correct oxygen content can be achieved.", "Proceed with the inspection using breathing apparatus.", "Conduct the inspection quickly to minimize exposure.", "Ventilate for five minutes then enter."], c: 0, e: "Non-essential entry into an oxygen-deficient space should be deferred rather than risked." },
+      { q: "What is the minimum number of portable fire extinguishers that must be carried on ships of 1,000 GRT and above?", o: ["5.", "10.", "3.", "1."], c: 0, e: "SOLAS Ch. II-2 scales minimum extinguisher numbers to ship size; for this category the figure is 5." },
+      { q: "It is common practice to connect a resistor over an alarm contact in many applications. Why is this connection used?", o: ["To monitor the cable/wires for a break.", "To reduce the voltage across the contact.", "To increase the current flow through the circuit.", "To stabilise power consumption."], c: 0, e: "A small standing current through the resistor lets the monitoring circuit detect an open-circuit fault even when the contact is open." },
+      { q: "Inflatable splints are made in various sizes for the upper and lower limbs. What is the advantage of an inflatable splint?", o: ["It is more easy to give correct pressure to the injured area, and swelling/bleeding are easier to observe.", "It is lighter and easier to carry than traditional splints.", "It can be used for any type of injury without adjustment.", "It never needs replacing."], c: 0, e: "Being transparent and pressure-adjustable, an inflatable splint lets you monitor the limb while giving even support." },
+      { q: "A centrifugal pump is to be reassembled after overhaul and there are no spare gaskets for the pump housing. What is the best alternative gasket material?", o: ["Thick paper (chart paper).", "Plastic sheet.", "Rubber matting.", "Cardboard."], c: 0, e: "Chart paper can be cut into a thin, conformable temporary gasket suitable for low-pressure water service." },
+      { q: "What is meant by the term 'two stage air compressor'?", o: ["A compressor in which the compressed air from the first stage is further compressed in the second stage before delivery to the receiver.", "A compressor that operates at two different speeds.", "A compressor that can switch between two types of gas.", "A compressor with two separate receivers."], c: 0, e: "Staged compression with intercooling improves efficiency and lowers the final discharge temperature." },
+      { q: "When maintenance work is to be carried out on an electric motor driving a centrifugal water pump with automatic start, what should you do?", o: ["In conjunction with the senior watchkeeper and electrician, isolate valves, electrical supply, automatics, and post 'Do not operate' signs before starting work.", "Just turn off the motor and start working.", "Notify the crew and proceed without isolating the system.", "Isolate the electrical supply only."], c: 0, e: "Full isolation and lockout/tagout prevent an unexpected automatic start while you are working on the motor." },
+      { q: "Which of the options given is one of the main responsibilities of a watch-keeping engineer?", o: ["To inform the Chief Engineer of any situations that cannot be controlled during the watch.", "To operate the machinery at maximum capacity at all times.", "To perform all maintenance tasks without supervision.", "To keep the engine room unmanned as much as possible."], c: 0, e: "Escalating problems beyond the watchkeeper's ability to control ensures timely senior intervention." },
+      { q: "Which of the following letter combinations represents a temperature controller on a process and instrumentation diagram?", o: ["TC.", "PC.", "FC.", "LC."], c: 0, e: "Standard instrumentation tagging: TC = Temperature Controller." },
+      { q: "Resistance thermometers are often installed in a thermo-well. How will installation of the instrument affect measurement accuracy?", o: ["Wrong installation will result in a major deviation in measurement.", "The measurement will always be more accurate.", "It will have no effect on measurement accuracy.", "It only affects response time, never accuracy."], c: 0, e: "Poor thermal contact in the well (air gap, wrong insertion depth) slows response and skews the reading." },
+      { q: "Transducers translate one measured value into different measurement units. What is meant by the 'Range' of a transducer?", o: ["Maximum and minimum measurement.", "The accuracy of the transducer.", "The type of measurement units used.", "The response time of the transducer."], c: 0, e: "Range defines the span of input values the transducer is designed to measure accurately." },
+      { q: "The exhaust gas temperatures of all cylinders of a diesel engine are seen to be high. Select the most likely cause.", o: ["Poor fuel oil quality.", "High ambient temperature.", "Excessive engine load.", "Insufficient lubricating oil pressure."], c: 0, e: "Poor fuel quality burns inefficiently and raises exhaust temperatures uniformly across all cylinders." },
+      { q: "The OPA-90 notification requirement is:", o: ["Notify as soon as you have knowledge of any spill, or threat of a spill.", "Notify only if the spill is significant.", "Notify after assessing the situation.", "Notify within 24 hours of the spill."], c: 0, e: "US law requires immediate reporting on becoming aware of a spill or threat of one, not a delayed assessment." },
+      { q: "How often should an oxygen analyser instrument for the inert gas system be calibrated?", o: ["Prior to every plant start-up following a shut down of 8 hours or more.", "Once a week regardless of use.", "After every use of the system.", "Once a month."], c: 0, e: "Calibrating before start-up after an extended idle period catches drift that may have occurred while shut down." },
+      { q: "In a refrigeration system, what is the most likely cause of the compressor suction pressure being too low, causing the compressor to short cycle?", o: ["System undercharged with refrigerant.", "Blocked air filter.", "Faulty compressor motor.", "Overcharged with refrigerant."], c: 0, e: "Low refrigerant charge reduces evaporator pressure, tripping the low-pressure cut-out prematurely." },
+      { q: "With reference to non-VIT diesel engine high pressure fuel pumps with helix control, how is the timing of fuel injection normally adjusted?", o: ["By raising or lowering the pump plunger relative to the pump barrel.", "By adjusting the fuel pressure in the system.", "By changing the injector nozzle size.", "By adjusting the camshaft timing only."], c: 0, e: "Vertical adjustment of the plunger changes when the helix uncovers the spill port, altering injection timing." },
+      { q: "When operating two centrifuges in series, in a purifier and clarifier arrangement, what is the purpose of the clarifier?", o: ["To improve the efficiency of solids removal.", "To increase the flow rate of the liquid.", "To reduce the temperature of the fluid.", "To remove water only."], c: 0, e: "The clarifier removes remaining fine solids after the purifier has already removed the bulk of water and solids." },
+      { q: "Which Security Level requires the highest security alert?", o: ["Security Level 3.", "Security Level 2.", "Security Level 1.", "Security Level 4 (there is no Level 4)."], c: 0, e: "Under the ISPS Code, Level 3 is for when a security incident is probable or imminent — the highest of the three defined levels." },
+      { q: "In case of a pollution incident in US waters, who shall notify the cleanup contractor under OPA-90?", o: ["Qualified Individual.", "The shipowner personally.", "The Master only, with no delegation.", "Emergency response team, bypassing the ship."], c: 0, e: "OPA-90 requires a designated 'Qualified Individual' to activate spill response contractors." },
+      { q: "The pyrotechnics used to transmit visual distress signals to other vessels, boats or aircraft are of which type?", o: ["All of the mentioned — hand flare, rocket parachute flare, and buoyant smoke signal.", "Hand flare only.", "Rocket parachute flare only.", "Buoyant smoke signal only."], c: 0, e: "SOLAS lifesaving appliances include all three pyrotechnic types, each suited to different signalling situations." },
+      { q: "A hydraulically operated exhaust valve on a large slow speed diesel engine has been overhauled. During a test run the valve is found slamming shut. What adjustment corrects this?", o: ["The throttle valve on the hydraulic system should be closed in.", "The lift pressure of the relief valve should be increased.", "The throttle valve on the hydraulic system should be opened more.", "The lift pressure of the relief valve should be reduced."], c: 0, e: "Closing the throttle increases hydraulic damping, slowing the valve's closing speed and preventing slamming." },
+      { q: "Why is it preferable to have the seawater pressure lower than the freshwater pressure in a seawater-cooled heat exchanger for a central cooling system?", o: ["To prevent seawater contamination of the central cooling system in the event of seal or tube failure.", "To minimise the load on the seawater pump motor.", "To reduce scale deposits on the seawater side.", "To reduce erosion of the seawater side of the exchanger."], c: 0, e: "If FW pressure exceeds SW pressure, any leak lets FW escape into the SW side rather than SW contaminating the closed FW loop." },
+      { q: "For how long and at what speed is a fully loaded lifeboat designed to operate in calm weather?", o: ["6 knots for 24 hours.", "4 knots for 48 hours.", "3 knots for 24 hours.", "10 knots for 24 hours."], c: 0, e: "SOLAS's LSA Code specifies this as the minimum required propulsion performance for lifeboats." },
+      { q: "What is understood by the term 'Marine Pollution'?", o: ["The marine environment is contaminated by harmful or unacceptable liquids, substances or particles.", "There has been an oil spill that needs cleaning up.", "The sea has been contaminated by substances not acceptable at that specific location only.", "Oil and garbage spilled into the sea environment only."], c: 0, e: "This is a broad definition covering any form of harmful contamination — not only oil." },
+      { q: "Which of the following options may be used as a brief summary of how to safely make high voltage equipment accessible?", o: ["Disconnect, isolate, earth (ground).", "Shed load, earth, disconnect, isolate.", "Disconnect, earth, isolate.", "Shed load, isolate, earth."], c: 0, e: "This sequence ensures no residual energy remains before personnel gain access to the equipment." },
+      { q: "Why is working at height on a moving vessel more risky than working at height ashore?", o: ["The vessel's motion causes extra loads.", "There is no real difference between the two workplaces.", "The vessel can be far from land and rescuers.", "Safety standards ashore are always higher."], c: 0, e: "Ship motion (roll/pitch) adds dynamic forces that increase fall risk beyond static, ashore conditions." },
+      { q: "What term describes a freshwater cooling system with a seawater-cooled common freshwater cooler that meets the cooling requirements for all engine room machinery?", o: ["A central cooling system.", "A decentralized cooling system.", "A hybrid cooling system.", "An auxiliary cooling system."], c: 0, e: "One central heat exchanger serves all machinery cooling circuits via the freshwater loops." },
+      { q: "What is meant by the term 'lapping in', in relation to diesel engine cylinder cover valves?", o: ["Grinding the valve against the valve seat, usually manually, to obtain a uniform sealing surface across the seat.", "Adjusting the valve clearance for optimal performance.", "Replacing the valve with a new one.", "Lubricating the valve to reduce friction."], c: 0, e: "Lapping removes minor imperfections to achieve a gas-tight seal between valve and seat." },
+      { q: "What shall you do if you see a person falling into the sea?", o: ["Throw a lifebuoy overboard and report to the bridge immediately.", "Put on a lifejacket first, then report.", "Jump in and try to rescue them yourself.", "Call for help and wait for assistance."], c: 0, e: "Immediate flotation aid plus alerting the bridge for a man-overboard manoeuvre maximises the chance of survival." },
+      { q: "Where is the International Shore Connection to be stored?", o: ["Easily accessible by the gangway.", "In the engine room.", "On the bridge.", "In the paint locker."], c: 0, e: "Shore fire-fighting assistance needs quick access at the point where shore crews board the vessel." },
+      { q: "Which cleaning agents are suitable for use in machinery space when considering the effect on the function of the oily water separator?", o: ["Only non-emulsifying cleaning agents with self-splitting emulsifiers.", "Any cleaning agent is suitable.", "Only emulsifying cleaning agents.", "Only biodegradable soap."], c: 0, e: "Emulsifying agents prevent oil and water separating, defeating the OWS; self-splitting, non-emulsifying agents allow proper separation." },
+      { q: "On a fire patrol at night you see smoke coming from a closed cabin door. What action should you take first?", o: ["Activate the nearest fire alarm button and advise the bridge of the location of the fire.", "Get the nearest fire extinguisher and open the door to see the situation.", "Call for help and wait for instructions.", "Attempt to extinguish the fire yourself without alerting anyone."], c: 0, e: "Alerting the crew and bridge immediately ensures a coordinated response rather than a solo, risky investigation." },
+      { q: "During routine checking of an engine after start-up, the start air pipe to one cylinder is found hotter than normal. What is the likely cause?", o: ["The air start valve for that cylinder is leaking or stuck open.", "The cylinder is overfilled with oil.", "The engine is running at a lower RPM than normal.", "The turbocharger is overspeeding."], c: 0, e: "A leaking or stuck-open start valve allows hot combustion gas to blow back into the start air pipe." },
+      { q: "What is the main purpose of bottom-blowing a boiler?", o: ["To remove any accumulated sludge from the water drum.", "To increase the pressure in the boiler.", "To cool down the boiler after operation.", "To test the safety valves."], c: 0, e: "Bottom blow-down removes settled solids and sludge, preventing scale build-up and improving water quality." },
+      { q: "Problems are encountered getting suction on the ballast pump, a centrifugal pump mounted above the tank top, while deballasting. What action can be taken?", o: ["Prime the pump with seawater from the main inlet valve.", "Increase the speed of the pump.", "Close the discharge valve and check for leaks.", "Open the pump casing to inspect the impeller."], c: 0, e: "Centrifugal pumps mounted above liquid level are not self-priming and need the casing filled to establish suction." },
+      { q: "Where does the excess steam discharge to when the boiler safety valves operate due to boiler pressure being too high?", o: ["The atmosphere via the atmospheric line.", "Back into the boiler system.", "Into a closed drainage system.", "Into the funnel uptake only."], c: 0, e: "Safety valve discharge is vented safely to atmosphere, away from personnel." },
+      { q: "What is the normal indication that an oil filter is becoming blocked?", o: ["The pressure drop across the filter.", "An increase in oil temperature.", "A decrease in engine performance.", "A change in oil colour."], c: 0, e: "Rising differential pressure across the filter indicates increasing restriction from trapped debris." },
+      { q: "Where can you find what your duties are during a lifeboat drill?", o: ["Muster List.", "Safety Manual.", "Emergency Procedures Handbook.", "Ship's Log Book."], c: 0, e: "The muster list details individual duties, stations and tasks for all persons on board during drills and emergencies." },
+      { q: "Which of the following pump types will normally require a separate means of priming?", o: ["Centrifugal pump.", "Positive displacement pump.", "Gear pump.", "Screw pump."], c: 0, e: "Centrifugal pumps are not self-priming and need the casing filled with liquid before they can develop suction." },
+      { q: "What is the first thing you are doing when having a lifeboat drill?", o: ["Put on the life jacket.", "Check the lifeboat equipment.", "Review the emergency procedures.", "Start the lifeboat engine."], c: 0, e: "Donning the lifejacket comes first, before proceeding to muster stations and boarding." },
+      { q: "What is a hydraulic hand pump usually used for?", o: ["It is usually used to tighten G-nuts.", "To pump water from a well.", "To inflate tyres.", "To top up hydraulic oil reservoirs only."], c: 0, e: "Hydraulic hand pumps are commonly used to generate the pressure needed to tighten hydraulic (G-nut) fastenings." },
+      { q: "What class of fire is a smouldering fire of wood, textiles, paper and other carbonaceous materials?", o: ["Class A.", "Class B.", "Class C.", "Class D."], c: 0, e: "Class A covers ordinary combustible solids such as wood, paper and textiles." },
+      { q: "What is the first thing that should be checked when taking over a boiler watch?", o: ["The boiler water level.", "The fuel supply.", "The pressure gauge.", "The feed pump speed."], c: 0, e: "Water level is the most safety-critical parameter to verify immediately when taking over a boiler watch." },
+      { q: "You should never attempt to light a boiler until:", o: ["The furnace purge sequence is completed.", "The water level is at the normal operating level.", "The fuel supply is turned on.", "The steam pressure has reached working pressure."], c: 0, e: "Purging removes any accumulated combustible gases, preventing an explosion when the burner is ignited." },
+      { q: "What is a polar (liquid)?", o: ["A liquid that mixes with water.", "A liquid that does not mix with water.", "A liquid that is always solid at room temperature.", "A liquid that is always flammable."], c: 0, e: "Polar liquids (like water and alcohols) are miscible with water due to their molecular structure." },
+      { q: "The method of extinction by smothering is based on this principle:", o: ["The fire is extinguished by avoiding contact between the fuel vapours and the oxygen.", "The fire is extinguished by cooling the flames.", "The fire is extinguished by adding water to the flames.", "The fire is extinguished by removing the fuel supply only."], c: 0, e: "Smothering works by cutting off the oxygen supply to the fuel vapours, not by cooling or fuel removal." },
+      { q: "Which of the following measures should rather be considered a prevention measure than a protection measure?", o: ["Restriction in the usage of combustible materials.", "Installation of fire alarms.", "Use of fire extinguishers.", "Fitting of fire dampers."], c: 0, e: "Reducing combustible material addresses the cause of fire (prevention), rather than mitigating its effects (protection)." },
+      { q: "The presence of smoke represents one of the greatest dangers in fire fighting. Why?", o: ["It reduces visibility, provokes panic, is irritating and may be toxic.", "It only reduces visibility and is very hot.", "It can cause the fire to spread more quickly.", "It has no real danger beyond discomfort."], c: 0, e: "Smoke's combined effects — poor visibility, panic, irritation and toxicity — make it one of the deadliest fire hazards." },
+      { q: "The stability and strength of a liferaft when loaded with its full complement of persons and equipment is such that it can be towed in calm water at speeds of up to:", o: ["3 knots.", "5 knots.", "7 knots.", "10 knots."], c: 0, e: "This is the maximum towing speed a fully loaded liferaft is designed to withstand in calm water." },
+      { q: "The container for an inflatable liferaft shall be made:", o: ["Watertight, as far as possible, except for drain holes in the container bottom.", "Completely watertight.", "Open to allow for air circulation.", "Of clear plastic for visual inspection."], c: 0, e: "Drain holes let any water that enters escape, while the container otherwise resists water ingress." },
+      { q: "The wearer of a lifejacket can jump into the water without injury and without damaging the jacket from a height of at least:", o: ["4.5 m.", "12 m.", "6 m.", "2 m."], c: 0, e: "SOLAS LSA requirements specify this minimum jump height for lifejacket design testing." },
+      { q: "An inflatable lifejacket has:", o: ["2 separate compartments.", "1 single compartment.", "3 separate compartments.", "4 separate compartments."], c: 0, e: "Two independent chambers ensure buoyancy is retained even if one chamber is damaged or fails to inflate." },
+      { q: "The minimum number of lifebuoys required on a cargo ship depends on:", o: ["The length of the ship.", "The type of cargo being carried.", "The number of crew members on board.", "The number of lifeboats carried."], c: 0, e: "SOLAS scales the minimum lifebuoy count according to the ship's length." },
+      { q: "When is a machine 'securely guarded'?", o: ["When it is fitted with a guard or similar device preventing foreseeable contact between a person, clothing or held items and the machine while operating.", "When it is turned off and unplugged.", "When it is placed in a locked room.", "When it is covered with a cloth."], c: 0, e: "A guard must physically prevent contact with moving parts during operation, not merely restrict access when off." },
+      { q: "What material should boiler suits be made of?", o: ["Cotton.", "Polyester.", "Nylon.", "Silk."], c: 0, e: "Cotton is preferred as it does not melt onto skin and offers better heat/flame resistance than synthetic fabrics." },
+      { q: "Welding and burning give the highest risk of fire on board ship. Which precaution is most important to minimise this risk?", o: ["The welding area and adjacent spaces should be cleaned, with all unnecessary materials and objects removed.", "Ensuring all crew members are trained in fire safety.", "Having fire extinguishers readily available.", "Conducting regular fire drills."], c: 0, e: "Removing combustible material from the work area eliminates the fuel source, the most effective way to prevent ignition." },
+      { q: "What is an IED?", o: ["A homemade bomb.", "An industrial electronic device.", "An integrated electronic display.", "An internal engine diagnostic."], c: 0, e: "IED stands for Improvised Explosive Device — a homemade bomb." },
+      { q: "Hot work is to be carried out close to a smoke detector in the engine room. What precautions should be taken?", o: ["Notify the Deck and Engineer Officer in charge; isolate the smoke detector loop during the work and take normal hot work precautions including a permit to work.", "Cover the smoke detector with a cloth.", "Increase ventilation in the engine room.", "Use a different type of detector."], c: 0, e: "Isolating the loop prevents false alarms while ensuring proper hot-work controls (permit, fire watch) are still followed." },
+      { q: "When cleaning boiler burner nozzles with partially blocked holes, which method avoids damaging the nozzle holes?", o: ["Use cleaning wires starting with a small gauge, gradually working up to the full size of the hole.", "Use a high-pressure water jet to clear the blockage.", "Use a drill bit to enlarge the nozzle holes.", "Use a hammer and chisel to clear the blockage."], c: 0, e: "Starting small and working up avoids enlarging or distorting the precision-sized nozzle orifice." },
+      { q: "One of the two water level gauge glasses on the high pressure boiler steam drum has started leaking quite heavily. What action should the boiler watch rating take?", o: ["Inform the Officer of the watch immediately so arrangements can be made to replace the leaking glass.", "Temporarily seal the leak with duct tape.", "Ignore the leak and continue monitoring the other gauge glass.", "Try to fix the leak using available tools."], c: 0, e: "A heavily leaking high pressure gauge glass is a serious hazard; it must be reported at once for proper replacement." },
+      { q: "What is the most likely cause of black smoke at the boiler exhaust during normal operation of a steam boiler?", o: ["Insufficient combustion air.", "Excessive fuel supply only.", "High boiler pressure.", "Low water level in the boiler."], c: 0, e: "Insufficient air causes incomplete combustion, producing unburnt carbon particles seen as black smoke." },
+      { q: "While on boiler watch, the rating notices the burner has failed to light following a drop in steam pressure. What action should be taken?", o: ["Call the duty engineer immediately using the engineer's call alarm.", "Attempt to manually light the burner.", "Ignore the issue and continue monitoring.", "Try to reset the boiler control system without assistance."], c: 0, e: "A failed ignition attempt risks unburnt fuel accumulating; the duty engineer must be alerted rather than attempting to relight alone." },
+      { q: "While on watch an engine room rating notices a leak from the gland of the seawater pump which is running. What action should be taken?", o: ["Inform the engineer officer of the watch so the pumps can be changed over and the gland repacked.", "Ignore the leak and continue monitoring.", "Try to fix the leak using available tools.", "Temporarily stop the pump to reduce the leak."], c: 0, e: "Reporting allows a controlled changeover to the standby pump and proper repacking, rather than an unplanned stoppage." },
+      { q: "After a cleaning job on machinery components at sea, the rating is left with a small amount of dirty diesel oil in a bucket. How should it be disposed of?", o: ["Put it straight into the dirty oil tank for incineration at the next opportunity.", "Dump it overboard.", "Mix it with water and dispose of it down the drain.", "Store it indefinitely in an open container."], c: 0, e: "Dirty oil must go to the dirty oil tank for proper disposal ashore or incineration — never overboard or down the drain." },
+      { q: "Ballast operations have stopped for a couple of hours while stores are taken. What action should the rating take during this break?", o: ["Stop all ballast pumps and close all ballast valves — lines should always be closed except when in use.", "Leave the ballast pumps running at low speed.", "Keep the ballast valves open to maintain pressure.", "Ignore the ballast system and focus on other duties."], c: 0, e: "Keeping ballast lines closed except when actively used prevents unintended flooding or discharge." },
+      { q: "During maintenance work in the engine room or on deck it is often necessary to work aloft. What is the most important safety precaution when working aloft?", o: ["Wear a safety harness securely attached to the ship's structure.", "Use a ladder with a safety cage.", "Ensure the area below is clear of personnel.", "Wear non-slip shoes."], c: 0, e: "A properly secured harness is the primary fall-arrest protection when working above deck or plate level." },
+      { q: "An access ladder and platform have been removed to allow pipe work in the engine room. What action makes the worksite safe during a lunch break?", o: ["Close off the area with rope or tape and put out warning signs that work is in progress.", "Leave the area as is and inform the crew verbally.", "Cover the open area with a tarp.", "Remove all tools and equipment from the area."], c: 0, e: "Physical barriers and signage prevent anyone from unknowingly stepping into the hazardous open area." },
+      { q: "An engine room rating retightens the flanges of a replaced pipe. Which tightening procedure should be followed?", o: ["Gradually tighten all bolts working diagonally across and around the flange.", "Tighten all bolts in a circular pattern.", "Tighten the bolts in a random order.", "Tighten the bolts in a straight line across the flange."], c: 0, e: "A diagonal, gradual tightening pattern (like a wheel nut sequence) ensures even gasket compression." },
+      { q: "Which of the following tools can be safely sharpened using a pedestal grinder?", o: ["Steel drill bit.", "Chisel edges without training.", "Screwdriver tips.", "Hammer faces."], c: 0, e: "Drill bits are routinely and safely sharpened on a pedestal grinder when done correctly; the other tools are not typically ground this way." },
+      { q: "A small electric motor is to be lowered to the bottom plates using the engine room crane. Which strop would be suitable?", o: ["Any certified strop with a safe working load greater than the weight of the motor.", "A rope with a knot tied at the end.", "A chain with a hook only, no rating check.", "A piece of wire."], c: 0, e: "Only a certified strop rated above the load weight should be used for a crane lift." },
+      { q: "While preparing tools for overhaul work, a rating notices the electrical extension's outer insulation is split, though the inner insulation appears okay. What action should be taken?", o: ["Label the damaged extension as unfit for use and return it to the store for testing and replacement.", "Use the extension for non-critical tasks only.", "Tape over the damaged section and continue using it.", "Ignore the damage and proceed with the overhaul."], c: 0, e: "Damaged insulation must be properly tested/replaced, not patched or used, to avoid electric shock risk." },
+      { q: "Which packing material is the best choice for repacking the gland of a low pressure steam valve?", o: ["Graphite fibre packing.", "Asbestos packing.", "Cotton packing.", "Rubber packing."], c: 0, e: "Graphite fibre withstands steam temperatures and provides good sealing without the hazards of asbestos." },
+      { q: "When refitting bolts into a flange on a steam line, how should they be prepared for easy removal at the next maintenance?", o: ["Coat the threads in graphite based grease.", "Apply a thin layer of paint to the threads.", "Use a lubricant that hardens over time.", "Tighten the bolts as much as possible."], c: 0, e: "Graphite-based grease withstands heat and prevents the threads seizing before the next overhaul." },
+      { q: "A bilge strainer is blocking up during bilge pumping, causing the pump to lose suction repeatedly. What action should be taken?", o: ["Clean the strainer more frequently and clean out the bilge well at the first opportunity.", "Increase the pump speed to overcome the blockage.", "Use a different pump with a higher suction capacity.", "Bypass the strainer temporarily."], c: 0, e: "Addressing the source of debris (cleaning the bilge well) and the strainer itself resolves the recurring blockage." },
+      { q: "A seawater pipe is holed due to corrosion, causing frequent bilge alarms. Which temporary repair is preferred until the pipe can be replaced?", o: ["Cover the affected area with fibre glass tape and resin/fibre glass mixture.", "Wrap the hole with duct tape.", "Use a rubber patch and clamps only.", "Apply a thick layer of epoxy resin with no reinforcement."], c: 0, e: "A fibreglass tape and resin wrap gives a strong, reliable temporary repair capable of withstanding system pressure." },
+      { q: "Which tool would be best suited for cutting a piece of angle iron?", o: ["Hacksaw.", "Pliers.", "Screwdriver.", "Hammer."], c: 0, e: "A hacksaw is the appropriate hand tool for cutting through steel angle iron." },
+      { q: "What is the room often called where the crew eat their meals?", o: ["The crew mess.", "The galley.", "The dining room.", "The pantry."], c: 0, e: "The galley is the kitchen; the crew mess is where meals are eaten." },
+      { q: "What would you do if you saw a person falling overboard?", o: ["Shout repeatedly, 'Man overboard'.", "Jump in the water to rescue the person.", "Run to the bridge to inform the captain, saying nothing first.", "Throw a life ring and wait for instructions before doing anything else."], c: 0, e: "Immediately shouting the alert draws attention and gets help mobilised fastest." },
+      { q: "An airway should be used when:", o: ["The patient is breathing on his own but is doing so with great difficulty.", "The patient is not breathing at all.", "The patient is breathing normally.", "The patient is unconscious but breathing easily."], c: 0, e: "An airway adjunct helps maintain a clear passage for a patient who is struggling to breathe on their own." },
+      { q: "To control bleeding, a tourniquet should be applied:", o: ["Only when all other means have failed.", "Immediately for any bleeding.", "Only by medical professionals.", "Over clothing without checking the wound."], c: 0, e: "Tourniquets carry risk of tissue damage and are a last resort after direct pressure and elevation have failed." },
+      { q: "Which statement about the garbage record book is true?", o: ["It is used to record all operational and accidental garbage discharges.", "It's only required for vessels carrying hazardous waste.", "Entries must be made weekly regardless of discharges.", "It replaces the need for a ship's logbook for environmental compliance."], c: 0, e: "MARPOL Annex V requires all garbage discharges — operational and accidental — to be logged in the garbage record book." },
+      { q: "During cargo or bunker operations, oil response equipment is to be:", o: ["Ready for immediate use.", "Stored in the engine room for safety.", "Only required when handling heavy fuel oil.", "Inspected monthly unless an incident occurs."], c: 0, e: "Spill response gear must be immediately available during any operation with a spill risk, not stored away." },
+      { q: "What is the most likely cause of an increase in the chloride content of the fresh water in a central cooling system?", o: ["Leakage of sea water from the central coolers.", "Contamination from the fresh water source.", "Inadequate filtration of the cooling water.", "Corrosion inhibitor breakdown."], c: 0, e: "Rising chloride is a classic sign of seawater ingress through a leaking central cooler tube or seal." },
+      { q: "Why is it necessary to carry out routine tests of the water in a diesel engine cooling water system?", o: ["To check that the correct concentration of corrosion inhibitors are maintained.", "To monitor the temperature of the cooling water.", "To ensure the water is free from all contaminants at all times.", "To check the flow rate of the cooling water."], c: 0, e: "Regular testing verifies inhibitor levels remain within the correct range to prevent corrosion and scaling." },
+      { q: "How often should water testing of a diesel engine cooling water system be carried out during normal engine operation?", o: ["Once a week.", "Once a month.", "Every six months.", "Once a day."], c: 0, e: "Weekly testing is the typical interval to monitor treatment levels and water condition." },
+      { q: "What is the recommended pH range for the water in a diesel engine cooling water system?", o: ["Between 7 and 10.", "Between 5 and 7.", "Between 10 and 12.", "Between 3 and 5."], c: 0, e: "A slightly alkaline pH range (7–10) protects against corrosion without causing other treatment issues." },
+      { q: "Alteration of the excitation voltage (or field current) of one alternator operating in parallel will cause which change in that alternator's output?", o: ["Reactive load (kVAR).", "Active load (kW).", "Voltage output at the busbar (which stays fixed by the system).", "Frequency."], c: 0, e: "Changing excitation affects the reactive power (kVAR) an alternator supplies, while the prime mover governs active load (kW)." },
+      { q: "Automatic voltage regulators (AVR) control the output voltage of alternators at varying loads. How does the AVR achieve this?", o: ["By varying the excitation field strength through regulating excitation voltage/current.", "By changing the generator speed.", "By adjusting the load on the generator.", "By switching in additional windings."], c: 0, e: "The AVR adjusts the field excitation to hold output voltage steady as load conditions change." },
+      // --- ILLUSTRATION QUESTIONS WITH SVGs ---
+      { q: "What is the correct name of the tool shown in the illustration? (Water pump pliers)", o: ["Water Pump Pliers.", "Adjustable wrench.", "Padlock.", "Flexible pipe."], c: 0, e: "Water pump pliers (also called tongue-and-groove pliers) are used for gripping and turning.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 30 80 L 70 20" stroke="#6c757d" stroke-width="8" stroke-linecap="round"/><path d="M 70 80 L 30 20" stroke="#6c757d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="50" r="8" fill="#343a40"/><rect x="22" y="10" width="16" height="25" fill="#6c757d" rx="3" transform="rotate(45 30 22)"/><rect x="62" y="10" width="16" height="25" fill="#6c757d" rx="3" transform="rotate(-45 70 22)"/></svg>` },
+      { q: "What is the correct name of the part highlighted in the illustration? (Connecting rod)", o: ["Connecting rod.", "Rocker Arm.", "Main bearing.", "Push rod."], c: 0, e: "The connecting rod links the piston to the crankshaft.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="42" y="10" width="16" height="55" fill="#adb5bd" rx="2"/><circle cx="50" cy="15" r="14" fill="none" stroke="#6c757d" stroke-width="4"/><circle cx="50" cy="75" r="18" fill="none" stroke="#6c757d" stroke-width="4"/><rect x="30" y="70" width="40" height="10" fill="#adb5bd" rx="2"/></svg>` },
+      { q: "What is the correct name of the tool shown in the illustration? (Flat file)", o: ["Flat file.", "Chisel.", "Grinding machine.", "Pliers."], c: 0, e: "A flat file is used for smoothing and shaping metal surfaces.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="35" width="60" height="15" fill="#ced4da" rx="2"/><rect x="15" y="50" width="70" height="8" fill="#adb5bd" rx="1"/><rect x="10" y="58" width="80" height="8" fill="#adb5bd" rx="1"/><rect x="65" y="30" width="20" height="30" fill="#8b4513" rx="4"/><rect x="60" y="35" width="5" height="20" fill="#a0522d"/></svg>` },
+      { q: "What is the correct name of the part highlighted in the illustration? (Turbocharger)", o: ["Turbocharger.", "Cylinder head.", "Air cooler.", "Crankshaft."], c: 0, e: "The turbocharger uses exhaust gas energy to compress intake air.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 70 20 A 30 30 0 1 1 20 30 L 35 50" fill="none" stroke="#6c757d" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="12" fill="none" stroke="#6c757d" stroke-width="4"/><path d="M 35 80 L 65 80" stroke="#6c757d" stroke-width="6"/><path d="M 45 80 L 45 60 M 55 80 L 55 60" stroke="#6c757d" stroke-width="4"/></svg>` },
+      { q: "What is the correct name of the part highlighted in the illustration? (Camshaft)", o: ["Camshaft.", "Crankshaft.", "Push rod.", "Connecting rod."], c: 0, e: "The camshaft operates the engine's valves via cam lobes and followers.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="45" width="80" height="10" fill="#6c757d"/><ellipse cx="30" cy="50" rx="18" ry="12" fill="#adb5bd" stroke="#343a40" stroke-width="2"/><ellipse cx="70" cy="50" rx="18" ry="12" fill="#adb5bd" stroke="#343a40" stroke-width="2"/><circle cx="50" cy="50" r="12" fill="#ced4da" stroke="#343a40" stroke-width="2"/></svg>` },
+      { q: "What is the correct name of the tool shown in the illustration? (Adjustable wrench)", o: ["Adjustable wrench.", "Open end wrench.", "Chisel.", "Pliers."], c: 0, e: "An adjustable wrench (also called a shifting spanner) has a movable jaw to fit various nut sizes.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="35" y="15" width="15" height="60" fill="#ced4da" rx="2" transform="rotate(15 42 45)"/><path d="M 28 15 L 48 15 L 48 30 L 28 30 Z" fill="#adb5bd"/><rect x="20" y="15" width="12" height="18" fill="#6c757d"/><rect x="20" y="15" width="6" height="25" fill="#343a40"/></svg>` },
+      { q: "What is the correct name of the tool shown in the illustration? (Monkey wrench)", o: ["Monkey wrench.", "Pliers.", "Chisel.", "Padlock."], c: 0, e: "A monkey wrench is an adjustable wrench with parallel jaws set at a right angle to the handle.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="40" y="10" width="18" height="60" fill="#ced4da" rx="2"/><rect x="55" y="15" width="12" height="25" fill="#adb5bd"/><path d="M 25 70 L 75 70 L 65 90 L 35 90 Z" fill="#adb5bd"/><rect x="30" y="70" width="40" height="5" fill="#6c757d"/></svg>` },
+      { q: "What is the correct name of the part highlighted in the illustration? (Crankshaft)", o: ["Crankshaft.", "Camshaft.", "Push rod.", "Crankcase relief valve."], c: 0, e: "The crankshaft converts the reciprocating motion of the pistons into rotary motion.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="42" width="80" height="16" fill="#6c757d"/><rect x="22" y="10" width="18" height="32" fill="#adb5bd"/><rect x="60" y="58" width="18" height="32" fill="#adb5bd"/><circle cx="31" cy="15" r="14" fill="none" stroke="#343a40" stroke-width="3"/><circle cx="69" cy="85" r="14" fill="none" stroke="#343a40" stroke-width="3"/></svg>` },
+      { q: "What is the correct name of the part highlighted in the illustration? (Exhaust valve)", o: ["Exhaust valve.", "Air inlet valve.", "Air starting valve.", "Fuel injector."], c: 0, e: "The exhaust valve allows combustion gases to exit the cylinder.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="45" y="10" width="10" height="45" fill="#adb5bd"/><circle cx="50" cy="65" r="22" fill="#6c757d"/><rect x="28" y="60" width="44" height="12" fill="#343a40" rx="2"/></svg>` },
+      { q: "What is the correct name of the part highlighted in the illustration? (Crosshead)", o: ["Crosshead.", "Bottom end bearing.", "Connecting rod.", "Liner."], c: 0, e: "The crosshead connects the piston rod to the connecting rod in large two-stroke engines.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="15" y="30" width="70" height="35" fill="#adb5bd" rx="5"/><rect x="35" y="10" width="30" height="20" fill="#ced4da"/><circle cx="50" cy="47" r="12" fill="#343a40"/><rect x="25" y="65" width="50" height="20" fill="#6c757d"/></svg>` },
+      { q: "This graphical symbol is a logic gate with truth table. Which gate? (OR)", o: ["OR.", "NAND.", "NOR.", "AND."], c: 0, e: "The OR gate outputs true if any input is true.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 20 30 Q 60 30 80 50 Q 60 70 20 70 Q 40 50 20 30 Z" fill="#ffffff" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "This graphical symbol is a logic gate with truth table. Which gate? (AND)", o: ["AND.", "OR.", "NAND.", "NOR."], c: 0, e: "The AND gate outputs true only if all inputs are true.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 20 30 L 60 30 Q 80 30 80 50 Q 80 70 60 70 L 20 70 Z" fill="#ffffff" stroke="#000000" stroke-width="4"/><rect x="10" y="30" width="10" height="40" fill="#ffffff" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "This graphical symbol is a logic gate with truth table. Which gate? (NAND)", o: ["NAND.", "AND.", "NOR.", "OR."], c: 0, e: "The NAND gate (NOT AND) outputs false only if all inputs are true.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 20 30 L 60 30 Q 80 30 80 50 Q 80 70 60 70 L 20 70 Z" fill="#ffffff" stroke="#000000" stroke-width="4"/><rect x="10" y="30" width="10" height="40" fill="#ffffff" stroke="#000000" stroke-width="4"/><circle cx="85" cy="50" r="6" fill="#ffffff" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "This graphical symbol is a logic gate with truth table. Which gate? (NOR)", o: ["NOR.", "OR.", "NAND.", "AND."], c: 0, e: "The NOR gate (NOT OR) outputs true only if all inputs are false.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 20 30 Q 60 30 80 50 Q 60 70 20 70 Q 40 50 20 30 Z" fill="#ffffff" stroke="#000000" stroke-width="4"/><circle cx="85" cy="50" r="6" fill="#ffffff" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "The figures show a graphical symbol for a particular electronic component and a typical operating characteristic for the same. Which component does the graphical symbol and operating characteristic belong to? (Transistor)", o: ["Transistor.", "Thyristor.", "Tunnel diode.", "Zener diode."], c: 0, e: "The characteristic shown matches a transistor (NPN) with its switching/amplification behaviour.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><line x1="30" y1="50" x2="50" y2="50" stroke="#000000" stroke-width="4"/><line x1="50" y1="30" x2="50" y2="70" stroke="#000000" stroke-width="4"/><polygon points="50,30 70,40 50,50" fill="none" stroke="#000000" stroke-width="3"/><line x1="50" y1="50" x2="70" y2="70" stroke="#000000" stroke-width="4"/><line x1="70" y1="30" x2="70" y2="40" stroke="#000000" stroke-width="4"/><line x1="70" y1="60" x2="70" y2="70" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "The figures show a graphical symbol for a particular electronic component and a typical operating characteristic for the same. Which component does the graphical symbol and operating characteristic belong to? (Thyristor)", o: ["Thyristor.", "Transistor.", "Tunnel diode.", "Zener diode."], c: 0, e: "The characteristic shown matches a thyristor (SCR) with its latching behaviour.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="50" x2="45" y2="50" stroke="#000000" stroke-width="4"/><rect x="45" y="30" width="20" height="40" fill="none" stroke="#000000" stroke-width="4"/><line x1="65" y1="50" x2="80" y2="50" stroke="#000000" stroke-width="4"/><line x1="55" y1="30" x2="55" y2="15" stroke="#000000" stroke-width="4"/><line x1="45" y1="15" x2="65" y2="15" stroke="#000000" stroke-width="4"/><polygon points="45,15 55,25 65,15" fill="none" stroke="#000000" stroke-width="2"/><rect x="45" y="60" width="20" height="10" fill="#000000"/></svg>` },
+      { q: "The figures show a graphical symbol for a particular electronic component and a typical operating characteristic for the same. Which component does the graphical symbol and operating characteristic belong to? (Zener diode)", o: ["Zener diode.", "Transistor.", "Thyristor.", "Tunnel diode."], c: 0, e: "The Zener diode has a sharp breakdown voltage characteristic.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="50" x2="40" y2="50" stroke="#000000" stroke-width="4"/><polygon points="40,35 40,65 60,50" fill="none" stroke="#000000" stroke-width="4"/><line x1="60" y1="50" x2="80" y2="50" stroke="#000000" stroke-width="4"/><line x1="50" y1="50" x2="50" y2="65" stroke="#000000" stroke-width="3"/><line x1="45" y1="65" x2="55" y2="65" stroke="#000000" stroke-width="3"/></svg>` },
+      { q: "The figures show a graphical symbol for a particular electronic component and a typical operating characteristic for the same. Which component does the graphical symbol and operating characteristic belong to? (Tunnel diode)", o: ["Tunnel diode.", "Transistor.", "Thyristor.", "Zener diode."], c: 0, e: "The tunnel diode has a unique negative resistance region in its characteristic.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="50" x2="40" y2="50" stroke="#000000" stroke-width="4"/><path d="M 40 35 L 40 65 Q 50 50 60 65 L 60 35" fill="none" stroke="#000000" stroke-width="4"/><line x1="60" y1="50" x2="80" y2="50" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "Give the meaning of the following symbol: (Muster station)", o: ["Muster station.", "Muster station for families only.", "Gathering place for embarkation formalities.", "Muster station for unaccompanied minors (UM)."], c: 0, e: "The symbol indicates the designated muster station for emergency assembly.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="80" height="80" fill="#28a745" rx="10"/><circle cx="50" cy="40" r="15" fill="#ffffff"/><line x1="50" y1="25" x2="50" y2="55" stroke="#ffffff" stroke-width="5"/><line x1="35" y1="40" x2="65" y2="40" stroke="#ffffff" stroke-width="5"/></svg>` },
+      { q: "Identify this symbol: (Fire extinguisher)", o: ["Fire extinguisher.", "Emergency generator.", "Lifeboat."], c: 0, e: "The symbol indicates a fire extinguisher.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="20" width="40" height="55" fill="#dc3545" rx="6"/><rect x="25" y="15" width="50" height="10" fill="#adb5bd" rx="3"/><rect x="55" y="40" width="25" height="15" fill="#adb5bd" rx="3"/><path d="M 80 45 L 95 45 L 95 55 L 80 55 Z" fill="#adb5bd"/></svg>` },
+      { q: "What is the meaning of this symbol? (Lifeboat)", o: ["Lifeboat.", "Life raft.", "Don't know."], c: 0, e: "The symbol indicates a lifeboat.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 10 70 Q 50 95 90 70 L 75 20 L 25 20 Z" fill="#fd7e14" stroke="#343a40" stroke-width="3"/><rect x="35" y="10" width="30" height="10" fill="#ffffff" rx="3"/><circle cx="50" cy="80" r="10" fill="none" stroke="#343a40" stroke-width="3"/></svg>` },
+      { q: "Give the meaning of the following symbol: (Start air supply)", o: ["Start air supply.", "Start ventilation of the lifeboat.", "Start air filling of the davit launched liferaft.", "Start ventilation of the rescue boat."], c: 0, e: "The symbol indicates the start air supply system.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="35" fill="none" stroke="#000000" stroke-width="4"/><polygon points="60,50 40,65 40,35" fill="#000000"/><line x1="85" y1="50" x2="95" y2="50" stroke="#000000" stroke-width="4"/><line x1="90" y1="45" x2="90" y2="55" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "Give the meaning of the following symbol: (Survival craft portable radio)", o: ["Survival craft portable radio.", "Emergency beacon.", "Don't know."], c: 0, e: "The symbol indicates a survival craft portable radio.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="25" y="30" width="50" height="50" fill="#6c757d" rx="5" stroke="#343a40" stroke-width="3"/><rect x="35" y="40" width="30" height="20" fill="#e9ecef" rx="2"/><line x1="40" y1="50" x2="60" y2="50" stroke="#343a40" stroke-width="3"/><rect x="45" y="10" width="10" height="20" fill="#adb5bd"/><circle cx="50" cy="10" r="6" fill="#dc3545"/></svg>` },
+      { q: "Which component does this graphical symbol illustrate? (Resistance temperature sensor)", o: ["Resistance temperature sensor.", "Pressure gauge.", "Flow meter.", "Don't know."], c: 0, e: "The symbol represents a resistance temperature detector (RTD) or thermistor.", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="25" y="25" width="50" height="50" fill="#ffffff" stroke="#000000" stroke-width="4" rx="5"/><line x1="35" y1="35" x2="65" y2="65" stroke="#000000" stroke-width="4"/><line x1="65" y1="35" x2="35" y2="65" stroke="#000000" stroke-width="4"/></svg>` },
+      { q: "What type of component does this graphical symbol illustrate? (Check valve)", o: ["Check valve.", "Flow control valve.", "Pressure-reducing regulator.", "Don't know."], c: 0, e: "The symbol indicates a check valve (non-return valve).", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="30" fill="none" stroke="#000000" stroke-width="4"/><polygon points="60,50 40,35 40,65" fill="#000000"/></svg>` },
+    ];
+
+    /* ---------------------------------------------------------------
+       Deduplicate the bank
+       --------------------------------------------------------------- */
+    const BANK = [];
+    const seen = new Set();
+    for (const item of BANK_RAW) {
+      if (!seen.has(item.q)) {
+        seen.add(item.q);
+        BANK.push(item);
+      }
+    }
+
+    /* ---------------------------------------------------------------
+       Helpers
+       --------------------------------------------------------------- */
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildSession(count) {
+      const pool = shuffle(BANK);
+      const out = [];
+      let i = 0;
+      while (out.length < count) {
+        if (i >= pool.length) {
+          const more = shuffle(BANK);
+          pool.push(...more);
+        }
+        const item = pool[i++];
+        const idxs = [0, 1, 2, 3];
+        const shuffledIdxs = shuffle(idxs);
+        const options = shuffledIdxs.map((k) => item.o[k]);
+        const correct = shuffledIdxs.indexOf(item.c);
+        out.push({ q: item.q, o: options, c: correct, e: item.e, svg: item.svg || null });
+      }
+      return out;
+    }
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = Math.floor(sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    /* ---------------------------------------------------------------
+       Main App
+       --------------------------------------------------------------- */
+    const App = () => {
+      const [stage, setStage] = useState("setup");
+      const [minutes, setMinutes] = useState(90);
+      const [numQuestions, setNumQuestions] = useState(85);
+      const [session, setSession] = useState([]);
+      const [idx, setIdx] = useState(0);
+      const [selected, setSelected] = useState(null);
+      const [revealed, setRevealed] = useState(false);
+      const [answers, setAnswers] = useState([]); // each: { type, selectedIdx, correctIdx, q, o, e, svg }
+      const [secondsLeft, setSecondsLeft] = useState(90 * 60);
+      const [running, setRunning] = useState(false);
+      const timerRef = useRef(null);
+
+      useEffect(() => {
+        if (running) {
+          timerRef.current = setInterval(() => {
+            setSecondsLeft((s) => {
+              if (s <= 1) {
+                clearInterval(timerRef.current);
+                setStage("finished");
+                setRunning(false);
+                return 0;
+              }
+              return s - 1;
+            });
+          }, 1000);
+          return () => clearInterval(timerRef.current);
+        }
+      }, [running]);
+
+      function startSession() {
+        const s = buildSession(numQuestions);
+        setSession(s);
+        setIdx(0);
+        setAnswers([]);
+        setSelected(null);
+        setRevealed(false);
+        setSecondsLeft(minutes * 60);
+        setStage("quiz");
+        setRunning(true);
+      }
+
+      function handlePick(optionIndex) {
+        if (revealed) return;
+        const item = session[idx];
+        const isCorrect = optionIndex === item.c;
+        const type = isCorrect ? 'correct' : 'wrong';
+        setSelected(optionIndex);
+        setRevealed(true);
+        setAnswers((a) => [...a, { type, selectedIdx: optionIndex, correctIdx: item.c, q: item.q, o: item.o, e: item.e, svg: item.svg }]);
+      }
+
+      function handleDontKnow() {
+        if (revealed) return;
+        const item = session[idx];
+        setSelected(-1);
+        setRevealed(true);
+        setAnswers((a) => [...a, { type: 'dk', selectedIdx: -1, correctIdx: item.c, q: item.q, o: item.o, e: item.e, svg: item.svg }]);
+      }
+
+      function goNext() {
+        const nextIdx = idx + 1;
+        setSelected(null);
+        setRevealed(false);
+        if (nextIdx >= session.length) {
+          setRunning(false);
+          setStage("finished");
+          return;
+        }
+        if (nextIdx % 10 === 0) {
+          setIdx(nextIdx);
+          setRunning(false);
+          setStage("checkpoint");
+        } else {
+          setIdx(nextIdx);
+        }
+      }
+
+      function continueFromCheckpoint() {
+        setRunning(true);
+        setStage("quiz");
+      }
+
+      function viewResultsNow() {
+        setRunning(false);
+        setStage("finished");
+      }
+
+      function restart() {
+        setStage("setup");
+      }
+
+      // Scoring: +1 correct, -2 wrong, -1 don't know
+      const score = answers.reduce((sum, a) => {
+        if (a.type === 'correct') return sum + 1;
+        if (a.type === 'wrong') return sum - 2;
+        if (a.type === 'dk') return sum - 1;
+        return sum;
+      }, 0);
+
+      const answeredCount = answers.length;
+      const progressPct = session.length ? Math.round((idx / session.length) * 100) : 0;
+
+      return (
+        <div style={styles.page}>
+          <style>{fontImport}</style>
+          <div style={styles.vignette} />
+          <div style={styles.frame}>
+            <Header
+              stage={stage}
+              idx={idx}
+              total={session.length || numQuestions}
+              secondsLeft={secondsLeft}
+              score={score}
+              answered={answeredCount}
+            />
+            <div style={styles.gauge}>
+              <div style={{ ...styles.gaugeFill, width: `${progressPct}%` }} />
+            </div>
+
+            {stage === "setup" && (
+              <SetupScreen
+                minutes={minutes}
+                setMinutes={setMinutes}
+                numQuestions={numQuestions}
+                setNumQuestions={setNumQuestions}
+                onStart={startSession}
+              />
+            )}
+
+            {stage === "quiz" && session[idx] && (
+              <QuizScreen
+                item={session[idx]}
+                index={idx}
+                total={session.length}
+                selected={selected}
+                revealed={revealed}
+                onPick={handlePick}
+                onDontKnow={handleDontKnow}
+                onNext={goNext}
+              />
+            )}
+
+            {stage === "checkpoint" && (
+              <CheckpointScreen
+                done={idx}
+                total={session.length}
+                score={score}
+                onContinue={continueFromCheckpoint}
+                onResults={viewResultsNow}
+              />
+            )}
+
+            {stage === "finished" && (
+              <ResultsScreen
+                score={score}
+                answers={answers}
+                total={session.length}
+                timeLeft={secondsLeft}
+                onRestart={restart}
+              />
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    /* ---------------------------------------------------------------
+       Sub-components
+       --------------------------------------------------------------- */
+    const Header = ({ stage, idx, total, secondsLeft, score, answered }) => {
+      return (
+        <div style={styles.header}>
+          <div style={styles.headerLeft}>
+            <div style={styles.brandMark}>⚙</div>
+            <div>
+              <div style={styles.brandTitle}>CES · ENGINE ROOM</div>
+              <div style={styles.brandSub}>Operational — Slow Speed</div>
+            </div>
+          </div>
+          <div style={styles.headerRight}>
+            {stage !== "setup" && (
+              <>
+                <div style={styles.readout}>
+                  <span style={styles.readoutLabel}>Q</span>
+                  <span style={styles.readoutValue}>
+                    {Math.min(idx + (stage === "quiz" ? 1 : 0), total)}/{total}
+                  </span>
+                </div>
+                <div style={styles.readout}>
+                  <span style={styles.readoutLabel}>SCORE</span>
+                  <span style={styles.readoutValue}>{score}</span>
+                </div>
+                <div style={{ ...styles.readout, ...styles.readoutTimer }}>
+                  <span style={styles.readoutLabel}>TIME</span>
+                  <span style={styles.readoutValue}>{fmtTime(secondsLeft)}</span>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    const SetupScreen = ({ minutes, setMinutes, numQuestions, setNumQuestions, onStart }) => {
+      return (
+        <div style={styles.card}>
+          <div style={styles.dial}>
+            <svg viewBox="0 0 200 200" width="140" height="140">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#2a3238" strokeWidth="10" />
+              <circle
+                cx="100"
+                cy="100"
+                r="88"
+                fill="none"
+                stroke="#C9922E"
+                strokeWidth="10"
+                strokeDasharray={2 * Math.PI * 88}
+                strokeDashoffset={2 * Math.PI * 88 * 0.22}
+                strokeLinecap="round"
+                transform="rotate(-90 100 100)"
+              />
+              <text x="100" y="94" textAnchor="middle" fill="#EDE7D6" fontSize="34" fontFamily="var(--mono)">360</text>
+              <text x="100" y="118" textAnchor="middle" fill="#8FA6AE" fontSize="13" letterSpacing="2">QUESTIONS</text>
+            </svg>
+          </div>
+          <h1 style={styles.h1}>Watchkeeper's Bench Test</h1>
+          <p style={styles.lead}>
+            Choose the number of questions (10–360) and the session timer. Every answer is checked instantly with a short explanation. Every ten questions, you can pause for a progress check.
+          </p>
+
+          <div style={styles.controls}>
+            <div style={styles.controlGroup}>
+              <label style={styles.label}>Number of questions</label>
+              <div style={styles.stepper}>
+                <button style={styles.stepBtn} onClick={() => setNumQuestions((n) => Math.max(10, n - 5))}>–</button>
+                <div style={styles.stepValue}>{numQuestions}</div>
+                <button style={styles.stepBtn} onClick={() => setNumQuestions((n) => Math.min(360, n + 5))}>+</button>
+              </div>
+            </div>
+
+            <div style={styles.controlGroup}>
+              <label style={styles.label}>Session timer (minutes)</label>
+              <div style={styles.stepper}>
+                <button style={styles.stepBtn} onClick={() => setMinutes((m) => Math.max(10, m - 5))}>–</button>
+                <div style={styles.stepValue}>{minutes}</div>
+                <button style={styles.stepBtn} onClick={() => setMinutes((m) => Math.min(240, m + 5))}>+</button>
+              </div>
+            </div>
+          </div>
+
+          <button style={styles.primaryBtn} onClick={onStart}>Start Session ▸</button>
+        </div>
+      );
+    };
+
+    const QuizScreen = ({ item, index, total, selected, revealed, onPick, onDontKnow, onNext }) => {
+      return (
+        <div style={styles.card}>
+          <div style={styles.eyebrow}>QUESTION {index + 1} OF {total}</div>
+          {item.svg && (
+            <div style={styles.svgContainer}>
+              <div dangerouslySetInnerHTML={{ __html: item.svg }} />
+            </div>
+          )}
+          <h2 style={styles.qText}>{item.q}</h2>
+          <div style={styles.options}>
+            {item.o.map((opt, i) => {
+              let variant = "option";
+              if (revealed) {
+                if (i === item.c) variant = "optionCorrect";
+                else if (i === selected) variant = "optionWrong";
+                else variant = "optionDim";
+              } else if (selected === i) {
+                variant = "optionSelected";
+              }
+              return (
+                <button
+                  key={i}
+                  style={{ ...styles.option, ...styles[variant] }}
+                  onClick={() => onPick(i)}
+                  disabled={revealed}
+                >
+                  <span style={styles.optionLetter}>{String.fromCharCode(65 + i)}</span>
+                  <span>{opt}</span>
+                  {revealed && i === item.c && <span style={styles.mark}>✓</span>}
+                  {revealed && i === selected && i !== item.c && <span style={styles.markX}>✕</span>}
+                </button>
+              );
+            })}
+            <button
+              style={{
+                ...styles.option,
+                ...styles.dontKnowBtn,
+                ...(revealed && selected === -1 ? styles.dontKnowSelected : {})
+              }}
+              onClick={onDontKnow}
+              disabled={revealed}
+            >
+              <span style={{ ...styles.optionLetter, borderColor: '#6C929F' }}>?</span>
+              <span>I don't know</span>
+              {revealed && selected === -1 && <span style={styles.markX}>✕</span>}
+            </button>
+          </div>
+
+          {revealed && (
+            <div style={styles.explainBox}>
+              <div style={styles.explainLabel}>
+                {selected === -1 ? "You chose not to answer" :
+                 selected === item.c ? "Correct" : "Not quite"}
+              </div>
+              <div style={styles.explainText}>{item.e}</div>
+            </div>
+          )}
+
+          <div style={styles.actionsRow}>
+            <button
+              style={{ ...styles.primaryBtn, opacity: revealed ? 1 : 0.4, cursor: revealed ? "pointer" : "not-allowed" }}
+              onClick={onNext}
+              disabled={!revealed}
+            >
+              {index + 1 === total ? "Finish Session ▸" : "Next Question ▸"}
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    const CheckpointScreen = ({ done, total, score, onContinue, onResults }) => {
+      return (
+        <div style={styles.card}>
+          <div style={styles.eyebrow}>CHECKPOINT</div>
+          <h2 style={styles.h2}>{done} of {total} questions logged</h2>
+          <p style={styles.lead}>
+            Current score: <strong style={{ color: "#C9922E" }}>{score}</strong> points.
+            Do you want to see your results now, or keep going?
+          </p>
+          <div style={styles.actionsRow}>
+            <button style={styles.secondaryBtn} onClick={onResults}>See Results Now</button>
+            <button style={styles.primaryBtn} onClick={onContinue}>Keep Going ▸</button>
+          </div>
+        </div>
+      );
+    };
+
+    const ResultsScreen = ({ score, answers, total, timeLeft, onRestart }) => {
+      const correctCount = answers.filter(a => a.type === 'correct').length;
+      const wrongCount = answers.filter(a => a.type === 'wrong').length;
+      const dkCount = answers.filter(a => a.type === 'dk').length;
+      const answered = answers.length;
+      const pct = answered ? Math.round((score / answered) * 100) : 0;
+
+      let verdict = "Keep drilling — review the fundamentals.";
+      if (pct >= 85) verdict = "Chief's standard. Excellent watchkeeping knowledge.";
+      else if (pct >= 70) verdict = "Solid performance — a few gaps to close.";
+      else if (pct >= 50) verdict = "Passable, but revision is needed before the real exam.";
+
+      const letterMap = ['A', 'B', 'C', 'D'];
+
+      return (
+        <div style={styles.card}>
+          <div style={styles.eyebrow}>SESSION COMPLETE</div>
+          <div style={styles.bigScore}>
+            {score}<span style={styles.bigScoreOf}> pts</span>
+          </div>
+          <div style={styles.summaryRow}>
+            <span style={{ color: '#5FA679' }}>✓ {correctCount} correct</span>
+            <span style={{ color: '#C1442D' }}>✕ {wrongCount} wrong</span>
+            <span style={{ color: '#6C929F' }}>? {dkCount} didn't know</span>
+          </div>
+          <div style={styles.pctBar}>
+            <div style={{ ...styles.pctFill, width: `${Math.max(0, Math.min(100, (answered/total)*100))}%` }} />
+          </div>
+          <p style={styles.lead}>
+            {answered < total
+              ? `Session ended early — ${answered} of ${total} questions answered. `
+              : `All ${total} questions answered. `}
+            {timeLeft <= 0 ? "Time expired." : `Time remaining: ${fmtTime(timeLeft)}.`}
+          </p>
+          <p style={{ ...styles.lead, color: "#C9922E", fontWeight: 600 }}>{verdict}</p>
+
+          {/* Detailed report */}
+          <div style={styles.reportContainer}>
+            <h3 style={styles.reportTitle}>Detailed Report</h3>
+            {answers.map((a, i) => {
+              const statusColor = a.type === 'correct' ? '#5FA679' : a.type === 'wrong' ? '#C1442D' : '#6C929F';
+              const statusLabel = a.type === 'correct' ? '✓ Correct' : a.type === 'wrong' ? '✕ Wrong' : '? Didn\'t know';
+              const userAnswer = a.selectedIdx === -1 ? '–' : letterMap[a.selectedIdx] + ': ' + a.o[a.selectedIdx];
+              const correctAnswer = letterMap[a.correctIdx] + ': ' + a.o[a.correctIdx];
+              return (
+                <div key={i} style={{ ...styles.reportItem, borderLeftColor: statusColor }}>
+                  <div style={styles.reportQ}>{i+1}. {a.q}</div>
+                  {a.svg && <div style={styles.reportSvg} dangerouslySetInnerHTML={{ __html: a.svg }} />}
+                  <div style={styles.reportRow}>
+                    <span style={styles.reportLabel}>Your answer:</span>
+                    <span style={{ color: statusColor, fontWeight: 600 }}>{userAnswer}</span>
+                  </div>
+                  <div style={styles.reportRow}>
+                    <span style={styles.reportLabel}>Correct answer:</span>
+                    <span style={{ color: '#5FA679' }}>{correctAnswer}</span>
+                  </div>
+                  <div style={{ ...styles.reportStatus, color: statusColor }}>{statusLabel}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <button style={styles.primaryBtn} onClick={onRestart}>New Session ▸</button>
+        </div>
+      );
+    };
+
+    /* ---------------------------------------------------------------
+       Styles
+       --------------------------------------------------------------- */
+    const fontImport = `
+      @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+      :root{ --mono: 'IBM Plex Mono', monospace; }
+      button:focus-visible { outline: 2px solid #C9922E; outline-offset: 2px; }
+    `;
+
+    const palette = {
+      bg: "#10161A",
+      panel: "#171F24",
+      panelBorder: "#2A343A",
+      brass: "#C9922E",
+      brassDim: "#8A662455",
+      steel: "#6C929F",
+      ink: "#E8E4D8",
+      inkDim: "#8FA6AE",
+      danger: "#C1442D",
+      good: "#5FA679",
+    };
+
+    const styles = {
+      page: {
+        minHeight: "100vh",
+        background: `radial-gradient(circle at 30% 0%, #1B2429 0%, ${palette.bg} 55%)`,
+        color: palette.ink,
+        fontFamily: "'IBM Plex Sans', sans-serif",
+        padding: "28px 16px 60px",
+        position: "relative",
+      },
+      vignette: {
+        position: "fixed",
+        inset: 0,
+        pointerEvents: "none",
+        background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)",
+      },
+      frame: {
+        maxWidth: 720,
+        margin: "0 auto",
+        position: "relative",
+      },
+      header: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 12,
+        marginBottom: 14,
+      },
+      headerLeft: { display: "flex", alignItems: "center", gap: 10 },
+      brandMark: {
+        width: 40, height: 40, borderRadius: 8,
+        background: "linear-gradient(160deg,#232D33,#171F24)",
+        border: `1px solid ${palette.panelBorder}`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: 20, color: palette.brass,
+      },
+      brandTitle: {
+        fontFamily: "'Oswald', sans-serif", fontWeight: 600, letterSpacing: 1.5,
+        fontSize: 15, color: palette.ink,
+      },
+      brandSub: { fontSize: 11.5, color: palette.inkDim, letterSpacing: 0.5 },
+      headerRight: { display: "flex", gap: 10, flexWrap: "wrap" },
+      readout: {
+        background: palette.panel,
+        border: `1px solid ${palette.panelBorder}`,
+        borderRadius: 8,
+        padding: "6px 12px",
+        display: "flex", flexDirection: "column", alignItems: "center", minWidth: 68,
+      },
+      readoutTimer: { borderColor: palette.brassDim },
+      readoutLabel: { fontSize: 9.5, letterSpacing: 1.5, color: palette.inkDim },
+      readoutValue: {
+        fontFamily: "var(--mono)", fontSize: 15, color: palette.brass, fontWeight: 600,
+      },
+      gauge: {
+        height: 4, borderRadius: 4, background: "#20282D", overflow: "hidden", marginBottom: 22,
+      },
+      gaugeFill: {
+        height: "100%",
+        background: `linear-gradient(90deg, ${palette.steel}, ${palette.brass})`,
+        transition: "width 0.3s ease",
+      },
+      card: {
+        background: palette.panel,
+        border: `1px solid ${palette.panelBorder}`,
+        borderRadius: 14,
+        padding: "32px 28px",
+        boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
+      },
+      dial: { display: "flex", justifyContent: "center", marginBottom: 6 },
+      h1: {
+        fontFamily: "'Oswald', sans-serif", fontSize: 26, textAlign: "center",
+        margin: "4px 0 10px", letterSpacing: 0.5,
+      },
+      h2: { fontFamily: "'Oswald', sans-serif", fontSize: 21, margin: "2px 0 10px" },
+      lead: { fontSize: 14.5, lineHeight: 1.6, color: "#C7CFD2", textAlign: "center", margin: "0 0 22px" },
+      eyebrow: {
+        fontSize: 11.5, letterSpacing: 2.5, color: palette.brass, fontWeight: 600, marginBottom: 8,
+        textAlign: "center",
+      },
+      controls: {
+        display: "flex",
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: 30,
+        marginBottom: 26,
+      },
+      controlGroup: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 8,
+      },
+      label: { fontSize: 12.5, color: palette.inkDim, letterSpacing: 1 },
+      stepper: { display: "flex", alignItems: "center", gap: 18 },
+      stepBtn: {
+        width: 38, height: 38, borderRadius: "50%",
+        border: `1px solid ${palette.panelBorder}`, background: "#1D262B",
+        color: palette.brass, fontSize: 20, cursor: "pointer",
+      },
+      stepValue: {
+        fontFamily: "var(--mono)", fontSize: 26, minWidth: 60, textAlign: "center", color: palette.ink,
+      },
+      primaryBtn: {
+        display: "block", margin: "0 auto", padding: "13px 30px",
+        background: palette.brass, color: "#171006", border: "none",
+        borderRadius: 8, fontFamily: "'Oswald', sans-serif", fontSize: 15,
+        fontWeight: 600, letterSpacing: 0.5, cursor: "pointer",
+      },
+      secondaryBtn: {
+        display: "block", padding: "13px 26px",
+        background: "transparent", color: palette.ink, border: `1px solid ${palette.panelBorder}`,
+        borderRadius: 8, fontFamily: "'Oswald', sans-serif", fontSize: 15,
+        fontWeight: 500, cursor: "pointer",
+      },
+      actionsRow: { display: "flex", justifyContent: "center", gap: 14, marginTop: 8, flexWrap: "wrap" },
+      qText: {
+        fontFamily: "'Oswald', sans-serif", fontWeight: 500, fontSize: 19,
+        lineHeight: 1.4, margin: "0 0 20px",
+      },
+      options: { display: "flex", flexDirection: "column", gap: 10, marginBottom: 6 },
+      option: {
+        display: "flex", alignItems: "center", gap: 12, textAlign: "left",
+        padding: "13px 14px", borderRadius: 9, cursor: "pointer",
+        background: "#1B2328", border: "1px solid #2A343A", color: palette.ink,
+        fontSize: 14.5, fontFamily: "'IBM Plex Sans', sans-serif", lineHeight: 1.4,
+      },
+      optionLetter: {
+        fontFamily: "var(--mono)", color: palette.inkDim, fontSize: 13,
+        border: "1px solid #38434A", borderRadius: 5, width: 22, height: 22,
+        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+      },
+      optionSelected: { borderColor: palette.brass, background: "#241D0E" },
+      optionCorrect: { borderColor: palette.good, background: "#122019" },
+      optionWrong: { borderColor: palette.danger, background: "#231412" },
+      optionDim: { opacity: 0.5 },
+      dontKnowBtn: {
+        borderColor: '#4A5A64',
+        background: '#1A2429',
+        color: palette.inkDim,
+      },
+      dontKnowSelected: {
+        borderColor: palette.steel,
+        background: '#1F2C33',
+      },
+      mark: { marginLeft: "auto", color: palette.good, fontSize: 17, fontWeight: 700 },
+      markX: { marginLeft: "auto", color: palette.danger, fontSize: 17, fontWeight: 700 },
+      explainBox: {
+        background: "#141B1F", border: `1px dashed ${palette.panelBorder}`,
+        borderRadius: 9, padding: "14px 16px", margin: "14px 0 22px",
+      },
+      explainLabel: { fontSize: 12, letterSpacing: 1.5, color: palette.steel, fontWeight: 600, marginBottom: 5 },
+      explainText: { fontSize: 13.8, lineHeight: 1.55, color: "#C7CFD2" },
+      svgContainer: {
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        margin: '15px 0',
+        padding: '15px',
+        background: '#1b2328',
+        borderRadius: '10px',
+        border: '1px solid #2a343a',
+      },
+      bigScore: {
+        fontFamily: "var(--mono)", fontSize: 58, textAlign: "center", color: palette.brass,
+        fontWeight: 600, lineHeight: 1,
+      },
+      bigScoreOf: { fontSize: 26, color: palette.inkDim },
+      summaryRow: {
+        display: 'flex',
+        justifyContent: 'center',
+        gap: '24px',
+        fontSize: '16px',
+        margin: '8px 0 14px',
+        fontWeight: 500,
+      },
+      pctBar: { height: 10, borderRadius: 6, background: "#20282D", overflow: "hidden", margin: "18px 0" },
+      pctFill: { height: "100%", background: `linear-gradient(90deg, ${palette.steel}, ${palette.brass})` },
+      reportContainer: {
+        marginTop: '24px',
+        maxHeight: '400px',
+        overflowY: 'auto',
+        border: `1px solid ${palette.panelBorder}`,
+        borderRadius: '10px',
+        padding: '16px',
+        background: '#10161a',
+      },
+      reportTitle: {
+        fontSize: '16px',
+        fontWeight: 600,
+        color: palette.brass,
+        marginBottom: '14px',
+        textAlign: 'center',
+        letterSpacing: '1px',
+      },
+      reportItem: {
+        padding: '14px 16px',
+        marginBottom: '12px',
+        borderLeft: '4px solid #5FA679',
+        background: '#1b2328',
+        borderRadius: '6px',
+      },
+      reportQ: {
+        fontSize: '14px',
+        fontWeight: 500,
+        color: palette.ink,
+        marginBottom: '6px',
+      },
+      reportSvg: {
+        display: 'flex',
+        justifyContent: 'center',
+        margin: '6px 0',
+        '& svg': { maxWidth: '80px', height: 'auto' },
+      },
+      reportRow: {
+        fontSize: '13px',
+        display: 'flex',
+        gap: '8px',
+        marginBottom: '2px',
+        flexWrap: 'wrap',
+      },
+      reportLabel: {
+        color: palette.inkDim,
+        minWidth: '100px',
+      },
+      reportStatus: {
+        fontSize: '13px',
+        fontWeight: 600,
+        marginTop: '4px',
+      },
+    };
+
+    // Mount the app
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
